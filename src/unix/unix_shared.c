@@ -145,6 +145,7 @@ void    Sys_Mkdir( const char *path ) {
 	mkdir( path, 0777 );
 }
 
+#ifndef __EMSCRIPTEN__ // web port (2026): Emscripten's C library has it
 char *strlwr( char *s ) {
 	if ( s == NULL ) { // bk001204 - paranoia
 		assert( 0 );
@@ -156,6 +157,7 @@ char *strlwr( char *s ) {
 	}
 	return s; // bk001204 - duh
 }
+#endif
 
 //============================================
 
@@ -419,11 +421,17 @@ char *Sys_DefaultHomePath( void ) {
 void GetClockTicks( double *t ) {
 	unsigned long lo, hi;
 
+#ifdef __EMSCRIPTEN__
+	// web port (2026): no cycle counter; microseconds stand in for it
+	lo = Sys_Milliseconds() * 1000;
+	hi = 0;
+#else
 	__asm__ __volatile__ (
 		"rdtsc ;\
 		movl %%eax, %0 ;\
 		movl %%edx, %1 "
 		: : "m" ( lo ), "m" ( hi ) );
+#endif
 
 	*t = (double) lo + (double) 0xFFFFFFFF * hi ;
 }

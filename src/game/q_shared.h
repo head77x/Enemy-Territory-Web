@@ -242,6 +242,19 @@ void Sys_PumpEvents( void );
 
 #endif
 
+//======================= WEB DEFINES ===================================
+
+// web port (2026): the browser build, compiled to WebAssembly with Emscripten
+#ifdef __EMSCRIPTEN__
+
+#define MAC_STATIC
+
+#define CPUSTRING   "web-wasm32"
+
+#define PATH_SEP '/'
+
+#endif
+
 //======================= LINUX DEFINES =================================
 
 // the mac compiler can't handle >32k of locals, so we

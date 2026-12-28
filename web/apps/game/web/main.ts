@@ -21,7 +21,8 @@ import { createGameProgram, HOST, SESSION } from "../things.js";
 const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
 const even = (n: number) => Math.round(n / 2) * 2;
 const scale = Math.min(window.devicePixelRatio || 1, 1920 / window.innerWidth);
-const args = new URLSearchParams(location.search).get("args");
+// ?args=+devmap testrooms starts the engine with those arguments. Read by hand, as URLSearchParams turns + into a space.
+const args = /[?&]args=([^&]*)/.exec(location.search)?.[1];
 
 declare const ENGINE_VERSION: string;
 document.documentElement.dataset.engineVersion = ENGINE_VERSION;
@@ -37,8 +38,7 @@ const program = createGameProgram({
   dataURL: meta("game-data-list"),
   sourceURL: meta("source-code"),
   picture: { width: Math.max(640, even(window.innerWidth * scale)), height: Math.max(480, even(window.innerHeight * scale)) },
-  // For tests and tinkering: ?args=+devmap testrooms
-  args: args ? args.split(" ").filter(Boolean) : [],
+  args: args ? decodeURIComponent(args).split(" ").filter(Boolean) : [],
 });
 
 let last = performance.now();

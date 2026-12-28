@@ -88,6 +88,27 @@ async function run(name) {
       return colors.size;
     }, png.toString("base64"));
   };
+  /** Controls on the start screen that overlap another one or are too small for their text, with the page in a language. */
+  const crowded = async (language) => {
+    const other = await context.newPage();
+    await other.addInitScript((l) => Object.defineProperty(navigator, "language", { get: () => l }), language);
+    await other.goto(`${site.url}own/index.html`);
+    await other.waitForFunction(() => document.querySelector('[data-ui-id="space"]')?.textContent);
+    if (shots) await other.screenshot({ path: join(shots, `${name}-start-${language}.png`) });
+    const found = await other.evaluate(() => {
+      const card = document.querySelector('[data-ui-id="card"]');
+      const all = [...card.querySelectorAll("[data-ui-id]")].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0);
+      const boxes = all.map((e) => [e.dataset.uiId, e.getBoundingClientRect(), e]);
+      const out = [];
+      for (const [id, a, e] of boxes) {
+        if (id !== "list" && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) out.push(`${id} cuts "${e.textContent}"`);
+        for (const [other, b] of boxes) if (id < other && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${id} over ${other}`);
+      }
+      return out;
+    });
+    await other.close();
+    return found;
+  };
   /** Type a command on the engine's own console, with real keys. */
   const consoleCommand = async (command, answer) => {
     const from = lines.length;
@@ -110,6 +131,7 @@ async function run(name) {
   await (await chooser).setFiles([...Object.entries(game).map(([n, bytes]) => ({ name: n, mimeType: "", buffer: Buffer.from(bytes) })), { name: "cut_off.pk3", mimeType: "", buffer: Buffer.from("PK") }]);
   await said("Saved 3 files. cut_off.pk3: damaged");
   await shot("files");
+  for (const language of ["en-US", "ko-KR"]) assert.deepEqual(await crowded(language), [], `controls that overlap or cut their text off (${language})`);
   await p.reload();
   await said("Ready.");
   assert.equal(await el("list").locator("tbody tr").count(), 3);

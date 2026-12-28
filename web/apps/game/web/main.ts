@@ -32,7 +32,7 @@ const program = createGameProgram({
   http: use("http", HttpFetch),
   storage: use("storage", StorageOpfs, { directory: "game" }),
   sound: use("sound", AudioStream),
-  capture: use("capture", InputCapture, { selector: "#game", onKey: SESSION, onCapture: SESSION, onText: HOST, onMove: HOST, onButton: HOST, onWheel: HOST }),
+  capture: use("capture", InputCapture, { selector: "#game", onKey: SESSION, onText: SESSION, onCapture: SESSION, onMove: HOST, onButton: HOST, onWheel: HOST }),
   shell: use("shell", OfflineShell),
   language: navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en",
   dataURL: meta("game-data-list"),

@@ -158,10 +158,13 @@ test("a game gets the files, saved settings and sound; Escape and clicks pause a
   await g.engine({ type: "started" });
   assert.equal(await g.visible("cover"), false);
 
-  await g.send("game", "session", "onKey", { code: "KeyW", down: true });
+  // As input-capture sends them, without waiting in between: the character must not overtake its key.
+  g.program.send({ thing: "game", component: "session" }, "onKey", { code: "KeyW", down: true });
+  g.program.send({ thing: "game", component: "session" }, "onText", { text: "w" });
+  await g.idle();
   await g.send("game", "engine", "onMove", { dx: 4, dy: -1 });
   await g.send("game", "engine", "onWheel", { steps: -1 });
-  assert.deepEqual(g.sent.slice(1), [{ type: "key", key: 119, down: true }, { type: "mouse", dx: 4, dy: -1 }, { type: "key", key: WHEEL_UP, down: true }, { type: "key", key: WHEEL_UP, down: false }]);
+  assert.deepEqual(g.sent.slice(1), [{ type: "key", key: 119, down: true }, { type: "char", char: 119 }, { type: "mouse", dx: 4, dy: -1 }, { type: "key", key: WHEEL_UP, down: true }, { type: "key", key: WHEEL_UP, down: false }]);
 
   for (const text of ["^3one ^7li", "ne\ntwo\nthr"]) await g.engine({ type: "print", text });
   assert.deepEqual([g.lines, (await g.ask("game", "log", "getLines")).lines], [["one line", "two"], ["one line", "two"]]);

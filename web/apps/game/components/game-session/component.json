@@ -145,6 +145,16 @@
         }
       }
     },
+    "onText": {
+      "description": "From input-capture: typed text; it takes the same way as the keys, so it stays behind the key that typed it.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
     "onCapture": {
       "description": "From input-capture: the pointer was taken, let go, or refused.",
       "payload": {

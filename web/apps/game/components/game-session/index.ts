@@ -108,6 +108,11 @@ export class GameSession extends Component {
     this.send(this.engine, "onKey", event);
   }
 
+  /** From input-capture: typed text; it takes the same way as the keys, so it stays behind the key that typed it. */
+  onText(event: { text: string }): void {
+    this.send(this.engine, "onText", event);
+  }
+
   /** From input-capture: the pointer was taken, let go, or refused. */
   onCapture({ captured }: { captured: boolean }): void {
     if (captured && this.#state === "paused") this.#set("playing");

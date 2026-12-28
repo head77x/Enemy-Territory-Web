@@ -115,7 +115,7 @@ async function run(name) {
     const from = lines.length;
     await p.keyboard.press("Backquote");
     await p.waitForTimeout(300);
-    await p.keyboard.type(command, { delay: 30 });
+    await p.keyboard.type(`/${command}`, { delay: 30 });
     await p.keyboard.press("Enter");
     const found = answer ? await line(answer, from, 15_000) : undefined;
     await p.keyboard.press("Backquote");

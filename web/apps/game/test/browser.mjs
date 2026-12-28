@@ -53,6 +53,8 @@ async function run(name) {
   const profile = await mkdtemp(join(tmpdir(), "game-profile-"));
   const context = await playwright[name].launchPersistentContext(profile, {
     ...ENGLISH,
+    // Without a graphics card only a browser with a window finds the software renderer; run this under xvfb-run.
+    headless: name === "chromium",
     ...(name === "chromium" ? { args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {}),
     ...(name === "firefox" ? { firefoxUserPrefs: { "webgl.force-enabled": true, "media.autoplay.default": 0 } } : {}),
   });
@@ -112,6 +114,16 @@ async function run(name) {
   await said("Ready.");
   assert.equal(await el("list").locator("tbody tr").count(), 3);
   note("own files are saved, a cut-off one is refused, and they are there after a reload");
+
+  // Where this browser gives WebGL: on the page, on an OffscreenCanvas there, and in a Worker (what the engine needs).
+  const webgl = await p.evaluate(async () => {
+    const kinds = ["webgl2", "webgl"];
+    const look = (make) => kinds.filter((kind) => make().getContext(kind)).join("+") || "none";
+    const code = `postMessage(["webgl2","webgl"].filter((k)=>{try{return new OffscreenCanvas(9,9).getContext(k)}catch{return false}}).join("+")||"none")`;
+    const worker = new Worker(URL.createObjectURL(new Blob([code])));
+    return { page: look(() => document.createElement("canvas")), offscreen: look(() => new OffscreenCanvas(9, 9)), worker: await new Promise((r) => (worker.onmessage = (e) => r(e.data))) };
+  });
+  note(`WebGL: ${JSON.stringify(webgl)}`);
 
   // A game.
   const started = Date.now();

@@ -70,7 +70,7 @@ jobs:
       # Playwright is only needed here, so it is not a dependency of the page.
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node apps/game/test/browser.mjs ${{ matrix.browser }}
+      - run: xvfb-run -a node apps/game/test/browser.mjs ${{ matrix.browser }}
         env:
           SHOTS: shots
       - if: always()

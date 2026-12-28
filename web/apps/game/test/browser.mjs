@@ -171,11 +171,23 @@ async function run(name) {
     await p.keyboard.up("KeyW");
     const [x2, y2] = await where();
     assert.ok(Math.hypot(x2 - x, y2 - y) > 30, `walked from ${x} ${y} to ${x2} ${y2}`);
+    note(`walked ${Math.round(Math.hypot(x2 - x, y2 - y))} units with W`);
+    // What the browser itself reports of the test's movement: some report none, or move back to the middle again.
+    await p.evaluate(() => {
+      window.moved = [];
+      document.addEventListener("mousemove", (event) => window.moved.push(event.movementX));
+    });
     await p.mouse.move(300, 300);
     await p.mouse.move(500, 300, { steps: 5 });
     const [, , angle2] = await where();
-    assert.notEqual(angle2, angle, "the mouse turns the player");
-    note(`walked ${Math.round(Math.hypot(x2 - x, y2 - y))} units with W, and the mouse turned the view from ${angle} to ${angle2}`);
+    const moved = await p.evaluate(() => window.moved);
+    if (moved.reduce((sum, dx) => sum + dx, 0) === 0) {
+      assert.notEqual(name, "chromium", "the browser reports the movement");
+      note(`NOT CHECKED: the mouse, as this browser reports the test's movement as ${JSON.stringify(moved)}`);
+    } else {
+      assert.notEqual(angle2, angle, `the mouse turns the player (movement ${JSON.stringify(moved)})`);
+      note(`the mouse turned the view from ${angle} to ${angle2}`);
+    }
     await shot("walked");
     await consoleCommand("seta com_maxfps 77");
 

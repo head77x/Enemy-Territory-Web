@@ -33,6 +33,7 @@ type Texts = {
   failures: Record<AssetFailure, string>;
   noStorage: string;
   starting: string;
+  loading: (step: string) => string;
   paused: string;
   ended: (error: string) => string;
   settingsNotSaved: string;
@@ -67,6 +68,7 @@ export const TEXTS: Record<Language, Texts> = {
     },
     noStorage: "이 창에서는 파일을 보관할 수 없습니다. 시크릿 창이라면 일반 창에서 열어 주세요.",
     starting: "시작하는 중입니다.",
+    loading: (step) => `맵을 불러오는 중: ${step}`,
     paused: "화면을 클릭하면 계속합니다.",
     ended: (error) => `게임이 멈췄습니다: ${error}`,
     settingsNotSaved: "저장 공간이 부족해 게임 설정을 저장하지 못했습니다.",
@@ -99,6 +101,7 @@ export const TEXTS: Record<Language, Texts> = {
     },
     noStorage: "This window cannot keep files. If it is a private window, open the page in a normal one.",
     starting: "Starting.",
+    loading: (step) => `Loading the map: ${step}`,
     paused: "Click the picture to go on.",
     ended: (error) => `The game stopped: ${error}`,
     settingsNotSaved: "There is not enough space to save the game's settings.",

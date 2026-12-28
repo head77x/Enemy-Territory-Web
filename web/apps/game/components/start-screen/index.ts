@@ -59,6 +59,9 @@ export class StartScreen extends Component {
   screen: Address[] = [];
   /** Controls shown over the game while it waits for a click. */
   pauseNote: Address[] = [];
+  /** The label over the game that says how far a map has loaded, and its control. */
+  loadingNote: Address = { thing: "loading", component: "label" };
+  loadingControl: Address = { thing: "loading", component: "control" };
   /** Sent when the user starts a game: { sender }. */
   onPlay: Handler | null = null;
 
@@ -201,9 +204,16 @@ export class StartScreen extends Component {
   onState({ state, error }: { state: SessionState; error?: string }): void {
     for (const to of this.screen) this.send(to, "setVisible", { visible: state === "idle" || state === "starting" });
     for (const to of this.pauseNote) this.send(to, "setVisible", { visible: state === "paused" });
+    if (state === "idle") this.onLoading({ step: "" });
     this.#enable(state === "idle");
     if (state === "starting") this.#say(this.#t.starting);
     if (state === "idle") this.#finish(error ? this.#t.ended(plain(error)) : "");
+  }
+
+  /** From engine-host: what a loading map is at. */
+  onLoading({ step }: { step: string }): void {
+    if (step) this.send(this.loadingNote, "setCaption", { caption: this.#t.loading(step) });
+    this.send(this.loadingControl, "setVisible", { visible: step !== "" });
   }
 
   /** From home-files: the game's settings could not be saved. */

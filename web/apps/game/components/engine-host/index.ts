@@ -46,6 +46,8 @@ export class EngineHost extends Component {
   onFiles: Handler | null = null;
   /** Sent with what the engine prints on its console: { sender, text }. */
   onPrint: Handler | null = null;
+  /** Sent while a map loads: { sender, step } with what it is at, and "" when pictures move again. */
+  onLoading: Handler | null = null;
   /** Sent about once a second: { sender, stats: EngineStats }. */
   onStats: Handler | null = null;
   /** Sent when the canvas is clicked: { sender }. */
@@ -184,6 +186,8 @@ export class EngineHost extends Component {
       case "video":
         this.#size = { width: message.width, height: message.height };
         return;
+      case "loading":
+        return this.#tell(this.onLoading, "onLoading", { step: message.step });
       case "started":
         return this.#tell(this.onStarted, "onStarted");
       case "stats":

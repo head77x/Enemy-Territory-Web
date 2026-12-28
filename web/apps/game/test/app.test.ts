@@ -166,6 +166,11 @@ test("a game gets the files, saved settings and sound; Escape and clicks pause a
   for (const text of ["^3one ^7li", "ne\ntwo\nthr"]) await g.engine({ type: "print", text });
   assert.deepEqual([g.lines, (await g.ask("game", "log", "getLines")).lines], [["one line", "two"], ["one line", "two"]]);
 
+  await g.engine({ type: "loading", step: "sounds" });
+  assert.deepEqual([await g.visible("loading"), await g.text("loading")], [true, T.loading("sounds")]);
+  await g.engine({ type: "loading", step: "" });
+  assert.equal(await g.visible("loading"), false);
+
   g.sent.length = 0;
   await g.send("game", "session", "onCapture", { captured: false });
   assert.deepEqual([g.sent, await g.visible("paused")], [[{ type: "key", key: 27, down: true }, { type: "key", key: 27, down: false }], true]);

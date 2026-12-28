@@ -31,6 +31,8 @@ export type EngineStats = { fps: number; draws: number; triangles: number; verte
 export type FromEngine =
   | { type: "print"; text: string }
   | { type: "video"; width: number; height: number }
+  /** A map is loading, and this is what it is at; "" when pictures move again. */
+  | { type: "loading"; step: string }
   | { type: "started" }
   | { type: "stats"; stats: EngineStats }
   | { type: "files"; changed: HomeFile[]; removed: string[] }

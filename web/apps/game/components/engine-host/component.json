@@ -36,6 +36,11 @@
       "description": "Sent with what the engine prints on its console: { sender, text }.",
       "default": null
     },
+    "onLoading": {
+      "type": "Handler | null",
+      "description": "Sent while a map loads: { sender, step } with what it is at, and \"\" when pictures move again.",
+      "default": null
+    },
     "onStats": {
       "type": "Handler | null",
       "description": "Sent about once a second: { sender, stats: EngineStats }.",

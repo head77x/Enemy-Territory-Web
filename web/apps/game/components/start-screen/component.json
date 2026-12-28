@@ -124,6 +124,22 @@
       "description": "Controls shown over the game while it waits for a click.",
       "default": []
     },
+    "loadingNote": {
+      "type": "Address",
+      "description": "The label over the game that says how far a map has loaded, and its control.",
+      "default": {
+        "thing": "loading",
+        "component": "label"
+      }
+    },
+    "loadingControl": {
+      "type": "Address",
+      "description": "The loading control.",
+      "default": {
+        "thing": "loading",
+        "component": "control"
+      }
+    },
     "onPlay": {
       "type": "Handler | null",
       "description": "Sent when the user starts a game: { sender }.",
@@ -299,6 +315,16 @@
         "error": {
           "type": "string | undefined",
           "description": "The error."
+        }
+      }
+    },
+    "onLoading": {
+      "description": "From engine-host: what a loading map is at.",
+      "payload": {
+        "step": {
+          "type": "string",
+          "description": "The step.",
+          "required": true
         }
       }
     },

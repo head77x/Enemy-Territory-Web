@@ -96,12 +96,19 @@ async function run({ canvas, packs, home, args, sound }: Extract<ToEngine, { typ
   const [{ default: createEngine }, ...modules] = await Promise.all([import(new URL("engine.mjs", here).href) as Promise<{ default: (options: object) => Promise<Engine> }>, ...MODULES.map(fetched)]);
 
   let pump: SoundPump | null = null;
+  let loading = false;
   let frames = 0;
   let worst = 0;
   let last = performance.now();
   let measured = last;
   const host = {
-    onPrint: (text: string) => send({ type: "print", text }),
+    onPrint: (text: string) => {
+      send({ type: "print", text });
+      // The browser shows no new picture while a map loads, so the page has to say how far it is.
+      const step = /^LOADING\.\.\. ?(.*)/.exec(text)?.[1]?.replace(/^\s*-\s*/, "").trim();
+      if (step) send({ type: "loading", step });
+      loading ||= Boolean(step);
+    },
     onFatal: (text: string) => end(text),
     onQuit: () => end(),
     onOpenURL: (url: string) => send({ type: "openURL", url }),
@@ -109,6 +116,7 @@ async function run({ canvas, packs, home, args, sound }: Extract<ToEngine, { typ
     onWantPointer: () => undefined,
     onFrame: (draws: number, triangles: number, vertexBytes: number) => {
       pump?.pump();
+      if (loading && !(loading = false)) send({ type: "loading", step: "" });
       const now = performance.now();
       frames++;
       worst = Math.max(worst, now - last);

@@ -97,7 +97,7 @@ export function createGameProgram(options: GameOptions): Program {
   program.addThing({
     id: "game",
     components: [
-      use("engine", EngineHost, { onStarted: SESSION, onEnded: SESSION, onPress: SESSION, onFiles: { thing: "game", component: "home" }, onPrint: { thing: "game", component: "log" }, ...options.engine }),
+      use("engine", EngineHost, { onStarted: SESSION, onEnded: SESSION, onPress: SESSION, onFiles: { thing: "game", component: "home" }, onPrint: { thing: "game", component: "log" }, onLoading: SCREEN, ...options.engine }),
       use("log", EngineLog, options.log ?? {}),
       options.capture,
       options.sound,
@@ -127,7 +127,10 @@ export function createGameProgram(options: GameOptions): Program {
   button("play", c.play, "play", 506, 328, 110, { kind: "default" });
   label("unofficial", c.unofficial, 460, 18, {}, { "font-size": "12px", color: "var(--pc-muted)" });
   label("source", c.source, 482, 18, { href: options.sourceURL }, { "font-size": "12px" });
-  program.addThing({ id: "paused", components: [use("control", Control, { left: 16, top: 16, width: 320, height: 32, visible: false, style: { background: "rgba(0,0,0,.7)", color: "#fff", "border-radius": "4px", "pointer-events": "none" } }), use("label", Label, { caption: t.paused, alignment: "center" })] });
+  const note = (id: string, caption: string, top: number) =>
+    program.addThing({ id, components: [use("control", Control, { left: 16, top, width: 320, height: 32, visible: false, style: { background: "rgba(0,0,0,.7)", color: "#fff", "border-radius": "4px" } }), use("label", Label, { caption, alignment: "center" })] });
+  note("paused", t.paused, 16);
+  note("loading", "", 56);
   program.addThing({
     id: "start",
     components: [

@@ -1,0 +1,26 @@
+{
+  "name": "enemy-territory-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser (WebAssembly) port of the Enemy Territory GPL source code.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p apps/game/tsconfig.json",
+    "manifest": "node node_modules/vibe-prefab/tools/component-manifest.mjs",
+    "test": "node apps/game/build.mjs --tests && node --test apps/game/dist/app.test.mjs",
+    "build": "node apps/game/build.mjs",
+    "serve": "node tools/serve.mjs apps/game/dist/site"
+  },
+  "dependencies": {
+    "vibe-prefab": "github:head77x/vibe-prefab#2499c7eddf523d36fa387161198abbe7b9caf238"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_module.c
  *
  * Loads cgame, qagame and ui, which are WebAssembly side modules.

@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_local.h -- shared by the files of the browser platform layer
  */
 

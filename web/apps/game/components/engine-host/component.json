@@ -1,0 +1,218 @@
+{
+  "name": "engine-host",
+  "class": "EngineHost",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Runs the original C engine, built as WebAssembly, in a Worker, and shows its picture on a canvas in the page. run starts it with resource files (read from disk as needed), the files it wrote last time, a sound output from audio-stream, and engine arguments. It takes what input-capture sends as it is. A run ends by itself (the player quits, or the engine cannot go on) or with stop; each run is a fresh engine.",
+  "platform": "browser",
+  "properties": {
+    "engineURL": {
+      "type": "string",
+      "description": "Folder of the engine's files (worker.js, engine.mjs, engine.wasm, the game modules), relative to the page.",
+      "default": "engine/"
+    },
+    "container": {
+      "type": "string",
+      "description": "Selector of the element the canvas goes into.",
+      "default": "#game"
+    },
+    "onStarted": {
+      "type": "Handler | null",
+      "description": "Sent when the engine has started and draws its first frames: { sender }.",
+      "default": null
+    },
+    "onEnded": {
+      "type": "Handler | null",
+      "description": "Sent when a run is over: { sender, error? }. error is what the engine said when it could not go on.",
+      "default": null
+    },
+    "onFiles": {
+      "type": "Handler | null",
+      "description": "Sent with files the engine wrote or removed in its home folder: { sender, changed: HomeFile[], removed: string[] }.",
+      "default": null
+    },
+    "onPrint": {
+      "type": "Handler | null",
+      "description": "Sent with what the engine prints on its console: { sender, text }.",
+      "default": null
+    },
+    "onStats": {
+      "type": "Handler | null",
+      "description": "Sent about once a second: { sender, stats: EngineStats }.",
+      "default": null
+    },
+    "onPress": {
+      "type": "Handler | null",
+      "description": "Sent when the canvas is clicked: { sender }.",
+      "default": null
+    },
+    "onOpenURL": {
+      "type": "Handler | null",
+      "description": "Sent when the engine asks for a web page: { sender, url }.",
+      "default": null
+    },
+    "createWorker": {
+      "type": "(() => EngineWorker) | null",
+      "description": "Makes the Worker; null starts worker.js from engineURL. Tests pass a fake.",
+      "default": null
+    },
+    "createCanvas": {
+      "type": "(() => EngineCanvas) | null",
+      "description": "Makes the canvas; null adds one to the container. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "run": {
+      "description": "Start the engine. What happens next comes as onStarted, or as onEnded with an error.",
+      "payload": {
+        "packs": {
+          "type": "Pack[]",
+          "description": "The packs.",
+          "required": true
+        },
+        "home": {
+          "type": "HomeFile[] | undefined",
+          "description": "The home."
+        },
+        "args": {
+          "type": "string[] | undefined",
+          "description": "The args."
+        },
+        "sound": {
+          "type": "SoundOutput | null | undefined",
+          "description": "The sound."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "running": {
+          "type": "boolean",
+          "description": "True once its Worker has been started."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when this browser cannot run it, or it runs already."
+        }
+      }
+    },
+    "stop": {
+      "description": "End the run at once, without onEnded. What the engine wrote in the last seconds may be lost; quit is the kind way."
+    },
+    "quit": {
+      "description": "Ask the engine to save its settings and end; onEnded follows."
+    },
+    "command": {
+      "description": "Run a console command.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "pressEscape": {
+      "description": "Press and let go of Escape, which opens and closes the engine's own menu."
+    },
+    "getState": {
+      "description": "Answer whether the engine runs, and the size of its picture.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "running": {
+          "type": "boolean",
+          "description": "A run is on."
+        },
+        "width": {
+          "type": "number",
+          "description": "Pixels, 0 before the first picture."
+        },
+        "height": {
+          "type": "number",
+          "description": "Pixels, 0 before the first picture."
+        }
+      }
+    },
+    "onKey": {
+      "description": "From input-capture: a key.",
+      "payload": {
+        "code": {
+          "type": "string",
+          "description": "The code.",
+          "required": true
+        },
+        "down": {
+          "type": "boolean",
+          "description": "The down.",
+          "required": true
+        }
+      }
+    },
+    "onText": {
+      "description": "From input-capture: typed text. The engine's fonts only have ASCII, so other characters are left out.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "onMove": {
+      "description": "From input-capture: mouse movement.",
+      "payload": {
+        "dx": {
+          "type": "number",
+          "description": "The dx.",
+          "required": true
+        },
+        "dy": {
+          "type": "number",
+          "description": "The dy.",
+          "required": true
+        }
+      }
+    },
+    "onButton": {
+      "description": "From input-capture: a mouse button.",
+      "payload": {
+        "button": {
+          "type": "number",
+          "description": "The button.",
+          "required": true
+        },
+        "down": {
+          "type": "boolean",
+          "description": "The down.",
+          "required": true
+        }
+      }
+    },
+    "onWheel": {
+      "description": "From input-capture: wheel notches.",
+      "payload": {
+        "steps": {
+          "type": "number",
+          "description": "The steps.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "game",
+    "wasm"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "name": "home-files",
+  "class": "HomeFiles",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keeps the files the engine writes (settings, profiles, demos) in a storage component between visits: load answers them all for the next run, and onFiles saves what engine-host says has changed.",
+  "platform": "any",
+  "properties": {
+    "storage": {
+      "type": "Address",
+      "description": "Where the files are kept; one entry per file.",
+      "default": {
+        "component": "storage"
+      }
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Start of the storage keys of these files, so they can share a store with others.",
+      "default": "home."
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when files could not be saved: { sender, error, full? } (full: there is no room left).",
+      "default": null
+    }
+  },
+  "actions": {
+    "load": {
+      "description": "Answer every saved file.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "files": {
+          "type": "HomeFile[]",
+          "description": "{ path, bytes } for each."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when they cannot be read."
+        }
+      }
+    },
+    "onFiles": {
+      "description": "From engine-host: files the engine wrote or removed.",
+      "payload": {
+        "changed": {
+          "type": "HomeFile[]",
+          "description": "The changed.",
+          "required": true
+        },
+        "removed": {
+          "type": "string[]",
+          "description": "The removed.",
+          "required": true
+        }
+      }
+    },
+    "onAnswer": {
+      "description": "Answers from the storage component."
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game",
+    "storage"
+  ]
+}

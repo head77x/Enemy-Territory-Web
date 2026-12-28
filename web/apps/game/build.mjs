@@ -1,0 +1,66 @@
+// This file is part of the browser (WebAssembly) port of the Enemy Territory GPL source code.
+// Added in 2026; GPLv3 or later, see COPYING.txt at the top of the repository.
+//
+// Builds the game page into apps/game/dist/site: a folder to put on any web server (https, or localhost).
+//   index.html, sw.js, index.webmanifest     the page, and what lets it open without a network
+//   engine/                                  worker.js and the engine built by web/engine (make)
+//   COPYING.txt, SOURCE.txt                  the licence, and where the source code is
+// and dist/app.test.mjs, the tests that need no browser. ENGINE_BUILD=debug takes the debug engine.
+import { createHash } from "node:crypto";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { buildSingleHtml } from "vibe-prefab/tools/single-html.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "../../..");
+const dist = join(here, "dist");
+const site = join(dist, "site");
+const engine = join(here, "../../engine/build", process.env.ENGINE_BUILD || "release");
+const ENGINE_FILES = ["engine.mjs", "engine.wasm", "qagame.mp.wasm32.so", "cgame.mp.wasm32.so", "ui.mp.wasm32.so"];
+
+await build({
+  entryPoints: [join(here, "test/app.test.ts")],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "node22",
+  outfile: join(dist, "app.test.mjs"),
+  packages: "external",
+  logLevel: "warning",
+});
+
+if (!process.argv.includes("--tests")) {
+  await mkdir(join(site, "engine"), { recursive: true });
+  await build({
+    entryPoints: [join(here, "components/engine-host/engine-worker.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    minify: true,
+    legalComments: "eof",
+    outfile: join(site, "engine/worker.js"),
+    logLevel: "warning",
+  });
+  const hash = createHash("sha256").update(await readFile(join(site, "engine/worker.js")));
+  for (const name of ENGINE_FILES) {
+    const bytes = await readFile(join(engine, name)).catch(() => {
+      throw new Error(`${join(engine, name)} is missing: build the engine first (make -j in web/engine)`);
+    });
+    hash.update(bytes);
+    await writeFile(join(site, "engine", name), bytes);
+  }
+  await copyFile(join(root, "COPYING.txt"), join(site, "COPYING.txt"));
+  await copyFile(join(here, "web/SOURCE.txt"), join(site, "SOURCE.txt"));
+  const { bytes } = await buildSingleHtml({
+    entry: join(here, "web/main.ts"),
+    template: join(here, "web/index.html"),
+    outfile: join(site, "index.html"),
+    // The engine is part of the build's identity, so a new engine is a new version for the service worker.
+    define: { ENGINE_VERSION: JSON.stringify(hash.digest("hex").slice(0, 16)) },
+    offline: { name: "C engine in the browser", shortName: "C engine", themeColor: "#1c2127", backgroundColor: "#000000", files: ["worker.js", ...ENGINE_FILES].map((name) => `engine/${name}`) },
+  });
+  console.log(`built apps/game/dist/site (index.html ${(bytes / 1024).toFixed(0)} KB)`);
+}

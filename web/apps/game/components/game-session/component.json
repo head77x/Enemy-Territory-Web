@@ -1,0 +1,176 @@
+{
+  "name": "game-session",
+  "class": "GameSession",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "One game from pressing Play until the engine ends: it opens the sound, takes the keyboard and mouse, collects the resource files and the saved settings, and starts the engine. When the browser takes the pointer back (Escape, another window) the engine's own menu opens and the session is paused until the picture is clicked.",
+  "platform": "any",
+  "properties": {
+    "engine": {
+      "type": "Address",
+      "description": "The engine-host component.",
+      "default": {
+        "component": "engine"
+      }
+    },
+    "capture": {
+      "type": "Address",
+      "description": "The input-capture component.",
+      "default": {
+        "component": "capture"
+      }
+    },
+    "sound": {
+      "type": "Address",
+      "description": "The audio-stream component.",
+      "default": {
+        "component": "sound"
+      }
+    },
+    "home": {
+      "type": "Address",
+      "description": "The home-files component.",
+      "default": {
+        "component": "home"
+      }
+    },
+    "assets": {
+      "type": "Address",
+      "description": "The asset-library component with the resource files.",
+      "default": {
+        "thing": "files",
+        "component": "assets"
+      }
+    },
+    "fullscreen": {
+      "type": "boolean",
+      "description": "Go full screen when a game starts; Escape then reaches the engine instead of letting the pointer go.",
+      "default": false
+    },
+    "args": {
+      "type": "string[]",
+      "description": "Engine arguments for every game.",
+      "default": []
+    },
+    "firstArgs": {
+      "type": "string[]",
+      "description": "Engine arguments for the first game only, before there are saved settings.",
+      "default": []
+    },
+    "onState": {
+      "type": "Handler | null",
+      "description": "Sent when the session changes: { sender, state, error? }. error says why a game ended or did not start.",
+      "default": null
+    }
+  },
+  "actions": {
+    "play": {
+      "description": "Start a game, in answer to a click."
+    },
+    "onSound": {
+      "description": "The sound output, or an error: then the game runs without sound.",
+      "payload": {
+        "port": {
+          "type": "MessagePort | undefined",
+          "description": "The port."
+        },
+        "sampleRate": {
+          "type": "number | undefined",
+          "description": "The sample rate."
+        }
+      }
+    },
+    "onPacks": {
+      "description": "The resource files.",
+      "payload": {
+        "blobs": {
+          "type": "Record<string, Blob> | undefined",
+          "description": "The blobs."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onHome": {
+      "description": "The saved settings.",
+      "payload": {
+        "files": {
+          "type": "HomeFile[] | undefined",
+          "description": "The files."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onRun": {
+      "description": "The engine-host's answer to run.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onStarted": {
+      "description": "From engine-host: the first pictures are there."
+    },
+    "onEnded": {
+      "description": "From engine-host: the game is over.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onPress": {
+      "description": "From engine-host: the picture was clicked."
+    },
+    "onKey": {
+      "description": "From input-capture: a key; the engine gets it too.",
+      "payload": {
+        "code": {
+          "type": "string",
+          "description": "The code.",
+          "required": true
+        },
+        "down": {
+          "type": "boolean",
+          "description": "The down.",
+          "required": true
+        }
+      }
+    },
+    "onCapture": {
+      "description": "From input-capture: the pointer was taken, let go, or refused.",
+      "payload": {
+        "captured": {
+          "type": "boolean",
+          "description": "The captured.",
+          "required": true
+        }
+      }
+    },
+    "setFullscreen": {
+      "description": "The user's choice of full screen.",
+      "payload": {
+        "fullscreen": {
+          "type": "boolean | undefined",
+          "description": "The fullscreen."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game"
+  ]
+}

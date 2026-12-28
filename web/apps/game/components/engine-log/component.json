@@ -1,0 +1,52 @@
+{
+  "name": "engine-log",
+  "class": "EngineLog",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "What the engine prints on its console: the last lines for a problem report, and every line in the browser's developer console, without the engine's color codes.",
+  "platform": "any",
+  "properties": {
+    "most": {
+      "type": "number",
+      "description": "How many lines are kept.",
+      "default": 1000
+    },
+    "write": {
+      "type": "((line: string) => void) | null",
+      "description": "Takes each line; null means the browser's console.",
+      "default": null
+    }
+  },
+  "actions": {
+    "onPrint": {
+      "description": "From engine-host: text the engine printed.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "getLines": {
+      "description": "Answer the lines kept.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "lines": {
+          "type": "string[]",
+          "description": "The last lines, oldest first."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game",
+    "log"
+  ]
+}

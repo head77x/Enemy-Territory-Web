@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<!-- Browser (WebAssembly) port of the Enemy Territory GPL source code. Added in 2026. GPLv3 or later; see COPYING.txt in the source code. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Address of a list of resource files to offer for download (see tools/data-list.mjs). Empty: players add their own files. -->
+<meta name="game-data-list" content="">
+<!-- Where the source code of this build is. The GPL requires that whoever serves this page offers it. -->
+<meta name="source-code" content="https://github.com/head77x/Enemy-Territory-Web">
+<title>C engine in the browser</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+#game, #app { position: fixed; inset: 0; }
+#game canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+#app { pointer-events: none; }
+#app [data-ui-id="cover"] { pointer-events: auto; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="app"></div>
+<script>/*APP_SCRIPT*/</script>
+</body>
+</html>

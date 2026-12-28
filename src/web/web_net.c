@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_net.c
  *
  * A browser has no UDP. A game and its server in the same tab talk through the engine's own loopback and

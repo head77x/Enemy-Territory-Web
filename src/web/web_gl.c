@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_gl.c
  *
  * The OpenGL 1.x subset that the renderer uses, on top of WebGL (through Emscripten's GLES2 API).

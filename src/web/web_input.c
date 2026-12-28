@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_input.c -- keys and mouse, as the page passes them on
  *
  * The page translates its keyboard events to the engine's key numbers (ui/keycodes.h). Mouse movement is

@@ -9,8 +9,6 @@
  */
 
 /*
-
-/*
  * web_glimp.c -- the canvas: creates the WebGL context and tells the renderer what it can do
  */
 

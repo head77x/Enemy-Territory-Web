@@ -5,6 +5,8 @@ const LUMPS = 17;
 const [ENTITIES, SHADERS, PLANES, NODES, LEAFS, LEAF_SURFACES, LEAF_BRUSHES, MODELS, BRUSHES, BRUSH_SIDES, DRAW_VERTS, DRAW_INDEXES, FOGS, SURFACES, LIGHTMAPS, LIGHTGRID, VISIBILITY] = Array(LUMPS).keys();
 const LIGHTMAP = 128;
 const SOLID = 1;
+const FOG = 64;
+const TOP_SIDE = 5;
 
 const ints = (...v) => Buffer.from(Int32Array.from(v).buffer);
 const floats = (...v) => Buffer.from(Float32Array.from(v).buffer);
@@ -19,9 +21,10 @@ export const entityText = (entities) => entities.map((e) => `{\n${Object.entries
 
 /**
  * boxes: { mins, maxs, shader, contents?, surfaceFlags?, faces? (which of the six sides are drawn, default all),
- * invisible? }. light(point, normal) answers the RGB brightness 0..255 at a point.
+ * invisible?, fog? (the fog it stands in, by its place in fogs) }. fogs: { mins, maxs, shader }, seen from above.
+ * light(point, normal) answers the RGB brightness 0..255 at a point.
  */
-export function makeBsp({ boxes, entities, light = () => [160, 160, 160] }) {
+export function makeBsp({ boxes: solid, fogs = [], entities, light = () => [160, 160, 160] }) {
   const shaders = [];
   const shaderIndex = (name, surfaceFlags = 0, contents = SOLID) => {
     const at = shaders.findIndex((s) => s.name === name && s.contents === contents && s.surfaceFlags === surfaceFlags);
@@ -34,6 +37,7 @@ export function makeBsp({ boxes, entities, light = () => [160, 160, 160] }) {
   const indexes = [];
   const surfaces = [];
   const lightmaps = [];
+  const boxes = [...solid, ...fogs.map((f) => ({ ...f, contents: FOG, invisible: true }))];
 
   planes.push(floats(1, 0, 0, 0), floats(-1, 0, 0, 0)); // the plane of the only node
   for (const box of boxes) {
@@ -82,7 +86,7 @@ export function makeBsp({ boxes, entities, light = () => [160, 160, 160] }) {
     // The engine draws clockwise triangles as front faces.
     indexes.push(...(sign > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]));
     const mins = corner(0, 0);
-    surfaces.push(Buffer.concat([ints(shader, -1, 1, firstVert, 4, firstIndex, 6, lightmaps.length, 0, 0, LIGHTMAP, LIGHTMAP), floats(...mins, 1, 0, 0, 0, 1, 0, ...normal), ints(0, 0)]));
+    surfaces.push(Buffer.concat([ints(shader, box.fog ?? -1, 1, firstVert, 4, firstIndex, 6, lightmaps.length, 0, 0, LIGHTMAP, LIGHTMAP), floats(...mins, 1, 0, 0, 0, 1, 0, ...normal), ints(0, 0)]));
     lightmaps.push(lightmap);
   }
 
@@ -113,7 +117,8 @@ export function makeBsp({ boxes, entities, light = () => [160, 160, 160] }) {
   lumps[SURFACES] = Buffer.concat(surfaces);
   lumps[LIGHTMAPS] = Buffer.concat(lightmaps);
   lumps[LIGHTGRID] = grid;
-  void FOGS, VISIBILITY;
+  lumps[FOGS] = Buffer.concat(fogs.map((f, i) => Buffer.concat([fixed(f.shader, 64), ints(solid.length + i, TOP_SIDE)])));
+  void VISIBILITY;
 
   const header = Buffer.alloc(8 + LUMPS * 8);
   header.write("IBSP", 0, "latin1");

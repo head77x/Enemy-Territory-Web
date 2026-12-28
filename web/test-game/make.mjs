@@ -89,7 +89,7 @@ function characters() {
   return files;
 }
 
-const T = { floor: "textures/test/floor", wall: "textures/test/wall", ceiling: "textures/test/ceiling", crate: "textures/test/crate" };
+const T = { floor: "textures/test/floor", wall: "textures/test/wall", ceiling: "textures/test/ceiling", crate: "textures/test/crate", mirror: "textures/test/mirror", fog: "textures/test/fog" };
 const PLAYER_CLIP = 0x10000;
 const NODRAW = 0x80;
 
@@ -102,7 +102,7 @@ const lamp = (at, reach, color) => (p, n) => {
   return color.map((c) => 26 + c * power);
 };
 
-/** Two rooms joined by a doorway, with crates to walk around and jump on. */
+/** Two rooms joined by a doorway, with crates to walk around and jump on, a mirror, and a pool of fog. */
 export function testMap() {
   const boxes = [
     ...room([-512, -512, 0], [512, 512, 256], T).filter((b) => !(b.faces[0] === "-x")),
@@ -115,8 +115,12 @@ export function testMap() {
     { mins: [-200, 200, 0], maxs: [-120, 280, 72], shader: T.crate },
     { mins: [160, -260, 0], maxs: [240, -180, 48], shader: T.crate },
     { mins: [760, -40, 0], maxs: [840, 40, 64], shader: T.crate },
+    { mins: [1032, -120, 24], maxs: [1040, 120, 184], shader: T.mirror, faces: ["-x"] },
+    { mins: [180, 80, 0], maxs: [420, 320, 1], shader: T.floor, faces: ["+z"], fog: 0 },
+    { mins: [260, 160, 1], maxs: [330, 230, 90], shader: T.crate, fog: 0 },
     { mins: [240, 440, 0], maxs: [300, 500, 256], shader: "textures/common/clip", contents: PLAYER_CLIP, surfaceFlags: NODRAW, invisible: true },
   ];
+  const fogs = [{ mins: [180, 80, 0], maxs: [420, 320, 64], shader: T.fog }];
   const spawns = (team, x, angle) => [-96, 0, 96].map((y) => ({ classname: `team_CTF_${team}spawn`, origin: `${x} ${y} 24`, angle, spawnflags: 2 | 1 }));
   const entities = [
     { classname: "worldspawn", message: "Test rooms", gravity: 800 },
@@ -126,11 +130,12 @@ export function testMap() {
     ...spawns("blue", 960, 180),
     { classname: "team_WOLF_objective", description: "West room", origin: "-400 0 32", spawnflags: 1 },
     { classname: "team_WOLF_objective", description: "East room", origin: "960 0 32", spawnflags: 2 },
+    { classname: "misc_portal_surface", origin: "1024 0 104" },
     { classname: "info_player_start", origin: "-300 0 24", angle: 0 },
   ];
   const near = lamp([0, 0, 240], 1100, [230, 215, 180]);
   const far = lamp([780, 0, 240], 700, [150, 180, 240]);
-  return makeBsp({ boxes, entities, light: (p, n) => (p[0] > 520 ? far(p, n) : near(p, n)) });
+  return makeBsp({ boxes, fogs, entities, light: (p, n) => (p[0] > 520 ? far(p, n) : near(p, n)) });
 }
 
 // Effects the game draws over the whole view, faded by the vertex colour. Without a shader they would cover it.
@@ -149,6 +154,25 @@ ${T.ceiling}
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
 	}
+}
+
+${T.mirror}
+{
+	portal
+	surfaceparm nolightmap
+	{
+		map textures/test/glass.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		depthWrite
+	}
+}
+
+${T.fog}
+{
+	surfaceparm fog
+	surfaceparm nonsolid
+	surfaceparm trans
+	fogparms ( .6 .7 .8 ) 400
 }
 
 textures/test/glow
@@ -217,6 +241,7 @@ export const baseFiles = () => ({
   "textures/test/wall.tga": checker([150, 132, 110], [132, 116, 98], 32),
   "textures/test/ceiling.tga": checker([90, 92, 96], [80, 82, 86], 32),
   "textures/test/crate.tga": tga(64, (x, y) => (x < 4 || y < 4 || x > 59 || y > 59 || Math.abs(x - y) < 3 ? [110, 72, 32] : [170, 120, 60])),
+  "textures/test/glass.tga": plain(120, 150, 170, 40),
   "textures/test/axis.tga": plain(150, 60, 50),
   "textures/test/allied.tga": plain(60, 90, 150),
   "gfx/2d/consolechars.tga": consoleFont(),

@@ -90,7 +90,7 @@ export function createGameProgram(options: GameOptions): Program {
     components: [
       options.http,
       options.storage,
-      use("assets", AssetLibrary, { manifestURL: options.dataURL, storage: { component: "storage" }, retries: 3, onReady: { ...SCREEN, action: "refresh" }, onError: { ...SCREEN, action: "refresh" }, onProgress: SCREEN }),
+      use("assets", AssetLibrary, { manifestURL: options.dataURL, storage: { component: "storage" }, retries: 3, onReady: { ...SCREEN, action: "refresh" }, onError: { ...SCREEN, action: "onListFailed" }, onProgress: SCREEN }),
       use("pick", FilePick, options.picker ?? {}),
     ],
   });

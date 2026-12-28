@@ -35,7 +35,7 @@ const program = createGameProgram({
   capture: use("capture", InputCapture, { selector: "#game", onKey: SESSION, onText: SESSION, onCapture: SESSION, onMove: HOST, onButton: HOST, onWheel: HOST }),
   shell: use("shell", OfflineShell),
   language: navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en",
-  dataURL: meta("game-data-list"),
+  dataURL: meta("game-data-list") && new URL(meta("game-data-list"), location.href).href,
   sourceURL: meta("source-code"),
   picture: { width: Math.max(640, even(window.innerWidth * scale)), height: Math.max(480, even(window.innerHeight * scale)) },
   args: args ? decodeURIComponent(args).split(" ").filter(Boolean) : [],

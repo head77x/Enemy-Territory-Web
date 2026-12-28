@@ -159,6 +159,9 @@
         }
       }
     },
+    "onListFailed": {
+      "description": "From the asset library: the list of files for download could not be loaded."
+    },
     "onSaved": {
       "description": "The files in storage.",
       "payload": {

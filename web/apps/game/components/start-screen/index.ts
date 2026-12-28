@@ -92,6 +92,12 @@ export class StartScreen extends Component {
     this.send(this.storage, "space", { reply: this.replyTo("onSpace") });
   }
 
+  /** From the asset library: the list of files for download could not be loaded. */
+  onListFailed(): void {
+    this.#show(this.#t.noList);
+    this.refresh();
+  }
+
   /** The files in storage. */
   onSaved({ assets, error }: { assets?: SavedAsset[]; error?: string }): void {
     if (error || !assets) {

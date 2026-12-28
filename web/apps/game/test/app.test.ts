@@ -144,6 +144,14 @@ test("files listed at the data address are offered, downloaded, and checked", as
   assert.deepEqual(g.errors, []);
 });
 
+test("a list that cannot be loaded is told, and saved files still work", async () => {
+  const g = setup({ dataURL: "https://data.example.test/none.json", http: use("http", FileServer) });
+  await g.idle();
+  assert.equal(await g.text("message"), T.noList);
+  await g.add(needed);
+  assert.equal(await g.enabled("play"), true);
+});
+
 test("a game gets the files, saved settings and sound; Escape and clicks pause and go on; quitting comes back", async () => {
   const g = setup();
   await g.add(needed);

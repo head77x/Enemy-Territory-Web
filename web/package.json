@@ -13,6 +13,7 @@
     "manifest": "node node_modules/vibe-prefab/tools/component-manifest.mjs",
     "test": "node apps/game/build.mjs --tests && node --test apps/game/dist/app.test.mjs",
     "build": "node apps/game/build.mjs",
+    "package": "node tools/package.mjs",
     "serve": "node tools/serve.mjs apps/game/dist/site"
   },
   "dependencies": {

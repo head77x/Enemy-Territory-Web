@@ -49,6 +49,11 @@ typedef struct {
 	const char *pszHelpInfo;
 } cmd_reference_t;
 
+// web port (2026): was a cast that dropped the return value, which WebAssembly rejects when it is called
+static void G_callVote_cmd( gentity_t *ent, unsigned int dwCommand, qboolean fValue ) {
+	Cmd_CallVote_f( ent, dwCommand, fValue );
+}
+
 // VC optimizes for dup strings :)
 static const cmd_reference_t aCommandInfo[] = {
 	{ "+stats",          qtrue,  qtrue,  NULL, ":^7 HUD overlay showing current weapon stats info" },
@@ -58,7 +63,7 @@ static const cmd_reference_t aCommandInfo[] = {
 	{ "autoscreenshot",  qtrue,  qtrue,  NULL, ":^7 Creates a screenshot with a consistent naming scheme" },
 	{ "bottomshots", qtrue,  qfalse, G_weaponRankings_cmd, ":^7 Shows WORST player for each weapon. Add ^3<weapon_ID>^7 to show all stats for a weapon" },
 //	{ "callvote",		qtrue,	qfalse,	Cmd_CallVote_f, " <params>:^7 Calls a vote" },
-	{ "callvote",        qtrue,  qfalse, ( void( * ) ( gentity_t *, unsigned int, qboolean ) )Cmd_CallVote_f, " <params>:^7 Calls a vote" },
+	{ "callvote",        qtrue,  qfalse, G_callVote_cmd, " <params>:^7 Calls a vote" },
 //	{ "captains",		qtrue,	qtrue,	NULL, ":^7 Shows team captains" },
 //	{ "coach",			qtrue,	qtrue,	NULL, ":^7 Accepts coach invitation/restarts coach view" },
 //	{ "coachdecline",	qtrue,	qtrue,	NULL, ":^7 Declines coach invitation or resigns coach status" },

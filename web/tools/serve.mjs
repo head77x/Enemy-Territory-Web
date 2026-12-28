@@ -2,7 +2,8 @@
 // Added in 2026; GPLv3 or later, see COPYING.txt at the top of the repository.
 //
 // A small web server for this computer only, to try the built page:  node tools/serve.mjs <folder> [port]
-// It answers ranges, as a server for resource files has to.
+// It answers ranges, as a server for resource files has to. Other computers cannot reach it; to open the page at an
+// https address in the local network, put an https proxy on this computer in front of it (see web/README.md).
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";

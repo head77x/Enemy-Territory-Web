@@ -32,6 +32,7 @@ type Texts = {
   damaged: (names: string) => string;
   failures: Record<AssetFailure, string>;
   noStorage: string;
+  insecure: string;
   noList: string;
   starting: string;
   loading: (step: string) => string;
@@ -68,6 +69,7 @@ export const TEXTS: Record<Language, Texts> = {
       storage: "브라우저 저장소에 쓰지 못했습니다. 다른 탭에서 이 페이지가 열려 있다면 닫아 주세요.",
     },
     noStorage: "이 창에서는 파일을 보관할 수 없습니다. 시크릿 창이라면 일반 창에서 열어 주세요.",
+    insecure: "이 주소로는 파일을 보관할 수 없습니다. https로 시작하는 주소나 localhost로 열어 주세요.",
     noList: "내려받을 파일 목록을 불러오지 못했습니다. 이미 보관된 파일로는 시작할 수 있습니다.",
     starting: "시작하는 중입니다.",
     loading: (step) => `맵을 불러오는 중: ${step}`,
@@ -102,6 +104,7 @@ export const TEXTS: Record<Language, Texts> = {
       storage: "Could not write to the browser's storage. If this page is open in another tab, close it there.",
     },
     noStorage: "This window cannot keep files. If it is a private window, open the page in a normal one.",
+    insecure: "Files cannot be kept at this address. Open the page at an https address or at localhost.",
     noList: "The list of files for download could not be loaded. You can still play with the files saved here.",
     starting: "Starting.",
     loading: (step) => `Loading the map: ${step}`,

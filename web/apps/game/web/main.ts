@@ -27,7 +27,9 @@ const args = /[?&]args=([^&]*)/.exec(location.search)?.[1];
 declare const ENGINE_VERSION: string;
 document.documentElement.dataset.engineVersion = ENGINE_VERSION;
 
+const picture = { width: Math.max(640, even(window.innerWidth * scale)), height: Math.max(480, even(window.innerHeight * scale)) };
 const program = createGameProgram({
+  log: { about: [navigator.userAgent, `build ${ENGINE_VERSION}, picture ${picture.width} x ${picture.height}, pixel ratio ${window.devicePixelRatio}`] },
   ui: use("ui", UiDom, { root: document.getElementById("app") }),
   http: use("http", HttpFetch),
   storage: use("storage", StorageOpfs, { directory: "game" }),
@@ -37,7 +39,7 @@ const program = createGameProgram({
   language: navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en",
   dataURL: meta("game-data-list") && new URL(meta("game-data-list"), location.href).href,
   sourceURL: meta("source-code"),
-  picture: { width: Math.max(640, even(window.innerWidth * scale)), height: Math.max(480, even(window.innerHeight * scale)) },
+  picture,
   args: args ? decodeURIComponent(args).split(" ").filter(Boolean) : [],
 });
 

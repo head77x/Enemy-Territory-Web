@@ -6,6 +6,7 @@
 //   engine/                                  worker.js and the engine built by web/engine (make)
 //   COPYING.txt, SOURCE.txt                  the licence, and where the source code is
 // and dist/app.test.mjs, the tests that need no browser. ENGINE_BUILD=debug takes the debug engine.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -53,7 +54,10 @@ if (!process.argv.includes("--tests")) {
     await writeFile(join(site, "engine", name), bytes);
   }
   await copyFile(join(root, "COPYING.txt"), join(site, "COPYING.txt"));
-  await copyFile(join(here, "web/SOURCE.txt"), join(site, "SOURCE.txt"));
+  // The licence asks for the source of this very build, so its commit goes beside the address.
+  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
+  const commit = git("rev-parse", "HEAD") + (git("status", "--porcelain", "--untracked-files=no") ? " with changes that are not published" : "");
+  await writeFile(join(site, "SOURCE.txt"), (await readFile(join(here, "web/SOURCE.txt"), "utf8")).replace("{commit}", commit));
   const { bytes } = await buildSingleHtml({
     entry: join(here, "web/main.ts"),
     template: join(here, "web/index.html"),

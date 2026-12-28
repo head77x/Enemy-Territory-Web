@@ -190,12 +190,20 @@ async function run(name) {
     }
     await shot("walked");
     await consoleCommand("seta com_maxfps 77");
+    // A vote goes through a table of functions that the original code calls with another type than they have.
+    await consoleCommand("callvote no_such_vote", /Usage: .callvote|Unknown vote/);
+    await where();
 
     // Letting the pointer go opens the engine's menu and waits.
     await p.evaluate(() => document.exitPointerLock());
     await el("paused").waitFor({ state: "visible" });
     await p.waitForTimeout(1600);
     await shot("paused");
+    const download = p.waitForEvent("download");
+    await el("pausedLog").click();
+    const log = await readFile(await (await download).path(), "utf8");
+    assert.match(log, /joined the Axis team/);
+    note(`the engine's log is saved as a file: ${log.split("\n").filter((l) => /^pictures|^most in/.test(l)).join("; ")}`);
     await p.mouse.click(500, 350);
     await p.waitForFunction(() => document.pointerLockElement !== null);
     await p.keyboard.press("Escape");

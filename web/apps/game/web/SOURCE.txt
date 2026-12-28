@@ -4,6 +4,7 @@ It is unofficial and not connected with id Software or ZeniMax Media, and it com
 
 Source code of this build, with every change and the scripts that build it:
   https://github.com/head77x/Enemy-Territory-Web
+  commit {commit}
 
 The game's own resource files (pk3) are not part of this and are not on this site.
 The page itself is made with Vibe Prefab, Copyright Brandon Chung, Apache License 2.0.

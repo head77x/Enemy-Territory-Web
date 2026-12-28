@@ -18,9 +18,12 @@ else
   LINK_OPT := -O3
 endif
 
+# WebAssembly checks every call through a pointer against the function's real type and stops when they differ.
+CALLS := -Werror=cast-function-type-mismatch -Werror=incompatible-function-pointer-types
+
 # The code is C from before C99: old inline rules, aliasing through casts, wrapping integers.
 CFLAGS := -std=gnu89 -fno-strict-aliasing -fwrapv -fno-builtin-strlwr -sSUPPORT_LONGJMP=wasm $(OPT) \
-  -Wno-everything -Werror=implicit-function-declaration
+  -Wno-everything -Werror=implicit-function-declaration $(CALLS)
 CXXFLAGS := -std=gnu++98 -fno-strict-aliasing -fwrapv -fno-exceptions -fno-rtti $(OPT) -Wno-everything
 
 JPEG := $(addprefix jpeg-6/,jcapimin.c jchuff.c jcinit.c jccoefct.c jccolor.c jfdctflt.c jcdctmgr.c jcphuff.c \

@@ -102,7 +102,8 @@ export class StartScreen extends Component {
   onSaved({ assets, error }: { assets?: SavedAsset[]; error?: string }): void {
     if (error || !assets) {
       this.#saved = [];
-      this.#say(this.#t.noStorage);
+      // Browsers give storage to https and localhost pages only.
+      this.#say(globalThis.isSecureContext === false ? this.#t.insecure : this.#t.noStorage);
     } else this.#saved = assets;
     this.#draw();
   }

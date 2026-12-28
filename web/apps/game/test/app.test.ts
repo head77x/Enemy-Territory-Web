@@ -58,11 +58,21 @@ class FileServer extends Component {
 const pk3 = (content: string) => new File([content, new Uint8Array([0x50, 0x4b, 5, 6, ...new Array(18).fill(0)])], "x.pk3");
 const picked = (path: string, file: Blob) => ({ name: path.split("/").pop() as string, path, type: "", size: file.size, file });
 
+/** The parts of a page that file-download uses; it keeps what was saved. */
+function downloadPage(downloads: { name: string; text: Promise<string> }[]) {
+  const createElement = () => {
+    const link = { href: "", download: "", style: {}, click: () => void downloads.push({ name: link.download, text: fetch(link.href).then((r) => r.text()) }), remove: () => undefined };
+    return link;
+  };
+  return { createElement, body: { appendChild: () => undefined } };
+}
+
 function setup(more: Partial<GameOptions> = {}) {
   const errors: unknown[] = [];
   const heard: Received[] = [];
   const sent: ToEngine[] = [];
   const lines: string[] = [];
+  const downloads: { name: string; text: Promise<string> }[] = [];
   let worker: EngineWorker | null = null;
   const createWorker = (): EngineWorker => (worker = { postMessage: (m) => void sent.push(m), terminate: () => void (worker = null), onmessage: null, onerror: null });
   const press: (() => void)[] = [];
@@ -75,7 +85,8 @@ function setup(more: Partial<GameOptions> = {}) {
     sound: probe("sound"),
     capture: probe("capture"),
     engine: { createWorker, createCanvas },
-    log: { write: (line: string) => void lines.push(line) },
+    log: { write: (line: string) => void lines.push(line), about: ["a browser"] },
+    saver: { document: downloadPage(downloads) },
     language: "en",
     dataURL: "",
     sourceURL: "https://example.test/source",
@@ -109,7 +120,7 @@ function setup(more: Partial<GameOptions> = {}) {
     await idle();
   };
   const click = (id: string) => send("ui", "ui", "dispatch", { id, event: "click" });
-  return { program, errors, heard, sent, lines, idle, send, ask, text, enabled, visible, rows, add, engine, click, press, running: () => worker !== null };
+  return { program, errors, heard, sent, lines, downloads, idle, send, ask, text, enabled, visible, rows, add, engine, click, press, running: () => worker !== null };
 }
 
 const needed = [picked("etmain/pak0.pk3", pk3("one")), picked("etmain/mp_bin.pk3", pk3("two"))];
@@ -177,6 +188,14 @@ test("a game gets the files, saved settings and sound; Escape and clicks pause a
   for (const text of ["^3one ^7li", "ne\ntwo\nthr"]) await g.engine({ type: "print", text });
   assert.deepEqual([g.lines, (await g.ask("game", "log", "getLines")).lines], [["one line", "two"], ["one line", "two"]]);
 
+  // The log as a file, also while the game runs.
+  await g.engine({ type: "stats", stats: { fps: 60, draws: 700, triangles: 9000, vertexBytes: 1, worstFrame: 21 } });
+  await g.engine({ type: "stats", stats: { fps: 30, draws: 900, triangles: 8000, vertexBytes: 1, worstFrame: 90 } });
+  await g.click("log");
+  assert.match(g.downloads[0]?.name ?? "", /^engine-log-[\d-]+\.txt$/);
+  const saved = (await g.downloads[0]?.text)?.split("\n") ?? [];
+  assert.deepEqual([saved[1], saved[2], saved[3], saved.slice(-3)], ["a browser", "pictures: 2 s measured, 60 fps in the middle, 30 at worst, longest picture 90 ms", "most in one picture: 900 draws, 9000 triangles", ["one line", "two", "thr"]]);
+
   await g.engine({ type: "loading", step: "sounds" });
   assert.deepEqual([await g.visible("loading"), await g.text("loading")], [true, T.loading("sounds")]);
   await g.engine({ type: "loading", step: "" });
@@ -184,12 +203,12 @@ test("a game gets the files, saved settings and sound; Escape and clicks pause a
 
   g.sent.length = 0;
   await g.send("game", "session", "onCapture", { captured: false });
-  assert.deepEqual([g.sent, await g.visible("paused")], [[{ type: "key", key: 27, down: true }, { type: "key", key: 27, down: false }], true]);
+  assert.deepEqual([g.sent, await g.visible("paused"), await g.visible("pausedLog")], [[{ type: "key", key: 27, down: true }, { type: "key", key: 27, down: false }], true, true]);
   g.press[0]?.();
   await g.idle();
   assert.equal(g.heard.filter((h) => h.action === "capture").length, 2);
   await g.send("game", "session", "onCapture", { captured: true });
-  assert.equal(await g.visible("paused"), false);
+  assert.deepEqual([await g.visible("paused"), await g.visible("pausedLog")], [false, false]);
 
   await g.engine({ type: "files", changed: [{ path: "etmain/profiles/a b_c/etconfig.cfg", bytes: new Uint8Array([1, 2]) }], removed: [] });
   await g.engine({ type: "ended" });

@@ -11,6 +11,7 @@ import { AssetLibrary } from "vibe-prefab/components/asset-library/index.js";
 import { Button } from "vibe-prefab/components/button/index.js";
 import { CheckBox } from "vibe-prefab/components/check-box/index.js";
 import { Control } from "vibe-prefab/components/control/index.js";
+import { FileDownload } from "vibe-prefab/components/file-download/index.js";
 import { FilePick } from "vibe-prefab/components/file-pick/index.js";
 import { Grid } from "vibe-prefab/components/grid/index.js";
 import { Label } from "vibe-prefab/components/label/index.js";
@@ -32,10 +33,11 @@ export type GameOptions = {
   sound: ComponentSpec;
   capture: ComponentSpec;
   shell?: ComponentSpec;
-  /** More properties for the engine-host, engine-log and file-pick components (tests). */
+  /** More properties for the engine-host, engine-log, file-pick and file-download components. */
   engine?: Record<string, unknown>;
   log?: Record<string, unknown>;
   picker?: Record<string, unknown>;
+  saver?: Record<string, unknown>;
   language: Language;
   /** Address of a list of resource files to download (tools/data-list.mjs makes one); "" when none are offered. */
   dataURL: string;
@@ -56,19 +58,20 @@ const KNOWN = {
 };
 
 const CAPTIONS = {
-  ko: { title: "C 엔진 웹 버전", add: "파일 고르기", folder: "폴더 고르기", download: "내려받기", cancel: "멈추기", remove: "선택한 파일 지우기", verify: "파일 검사", fullscreen: "전체 화면", play: "시작", source: "GPLv3 소스 코드와 라이선스", unofficial: "공개된 GPL 엔진 소스의 비공식, 비상업 웹 빌드입니다. 보증은 없습니다." },
-  en: { title: "C engine in the browser", add: "Choose files", folder: "Choose folder", download: "Download", cancel: "Stop", remove: "Delete picked file", verify: "Check files", fullscreen: "Full screen", play: "Play", source: "GPLv3 source code and licence", unofficial: "An unofficial, non-commercial web build of the published GPL engine source. It comes without any warranty." },
+  ko: { title: "C 엔진 웹 버전", add: "파일 고르기", folder: "폴더 고르기", download: "내려받기", cancel: "멈추기", remove: "선택한 파일 지우기", verify: "파일 검사", log: "기록 저장", fullscreen: "전체 화면", play: "시작", source: "GPLv3 소스 코드와 라이선스", unofficial: "공개된 GPL 엔진 소스의 비공식, 비상업 웹 빌드입니다. 보증은 없습니다." },
+  en: { title: "C engine in the browser", add: "Choose files", folder: "Choose folder", download: "Download", cancel: "Stop", remove: "Delete picked file", verify: "Check files", log: "Save log", fullscreen: "Full screen", play: "Play", source: "GPLv3 source code and licence", unofficial: "An unofficial, non-commercial web build of the published GPL engine source. It comes without any warranty." },
 };
 
 const SCREEN = { thing: "start", component: "screen" };
 const SESSION = { thing: "game", component: "session" };
+const LOG = { thing: "game", component: "log" };
 const HOST = { thing: "game", component: "engine" };
 const control = (thing: string) => ({ thing, component: "control" });
 
 /**
  * The game page.
  *   ui        the ui implementation
- *   files     http · storage · assets (asset-library) · pick (file-pick)     the resource files on this computer
+ *   files     http · storage · assets (asset-library) · pick (file-pick) · save (file-download)     files on this computer
  *   game      engine · log · capture · sound · home · session                 one run of the engine
  *   start     screen (StartScreen)                                           what the controls below show
  *   cover     the page while no game runs, with card and the controls in it
@@ -92,12 +95,13 @@ export function createGameProgram(options: GameOptions): Program {
       options.storage,
       use("assets", AssetLibrary, { manifestURL: options.dataURL, storage: { component: "storage" }, retries: 3, onReady: { ...SCREEN, action: "refresh" }, onError: { ...SCREEN, action: "onListFailed" }, onProgress: SCREEN }),
       use("pick", FilePick, options.picker ?? {}),
+      use("save", FileDownload, options.saver ?? {}),
     ],
   });
   program.addThing({
     id: "game",
     components: [
-      use("engine", EngineHost, { onStarted: SESSION, onEnded: SESSION, onPress: SESSION, onFiles: { thing: "game", component: "home" }, onPrint: { thing: "game", component: "log" }, onLoading: SCREEN, ...options.engine }),
+      use("engine", EngineHost, { onStarted: SESSION, onEnded: SESSION, onPress: SESSION, onFiles: { thing: "game", component: "home" }, onPrint: LOG, onStats: LOG, onLoading: SCREEN, ...options.engine }),
       use("log", EngineLog, options.log ?? {}),
       options.capture,
       options.sound,
@@ -110,12 +114,14 @@ export function createGameProgram(options: GameOptions): Program {
     ],
   });
   program.addThing({ id: "cover", components: [use("control", Control, { align: "client" }), use("panel", Panel)] });
-  program.addThing({ id: "card", components: [use("control", Control, { parent: "cover", align: "center", width: 640, height: 520 }), use("panel", Panel, { frame: "raised" })] });
+  program.addThing({ id: "card", components: [use("control", Control, { parent: "cover", align: "center", width: 640, height: 536 }), use("panel", Panel, { frame: "raised" })] });
   label("title", c.title, 18, 30, {}, { "font-size": "20px", "font-weight": "600" });
   label("intro", t.intro, 54, 40, { wordWrap: true });
   button("add", c.add, "add", 24, 100, 120);
   button("folder", c.folder, "addFolder", 152, 100, 120);
   button("download", c.download, "download", 280, 100, 110, { visible: false });
+  // Never disabled: it is there for when something else went wrong.
+  program.addThing({ id: "log", components: [use("control", Control, { parent: "card", left: 398, top: 100, width: 100, height: 32 }), use("button", Button, { caption: c.log, onClick: { ...LOG, action: "saveFile" } })] });
   button("cancel", c.cancel, "cancel", 506, 100, 110, { visible: false });
   program.addThing({ id: "list", components: [use("control", Control, { parent: "card", left: 24, top: 142, width: 592, height: 178 }), use("grid", Grid, { rowSelect: true, onSelectCell: SCREEN })] });
   button("remove", c.remove, "remove", 24, 328, 170);
@@ -125,12 +131,13 @@ export function createGameProgram(options: GameOptions): Program {
   label("space", "", 426, 20, {}, { "font-size": "12px", color: "var(--pc-muted)" });
   program.addThing({ id: "fullscreen", components: [use("control", Control, { parent: "card", left: 370, top: 328, width: 120, height: 32 }), use("check", CheckBox, { caption: c.fullscreen, onClick: { ...SESSION, action: "setFullscreen" } })] });
   button("play", c.play, "play", 506, 328, 110, { kind: "default" });
-  label("unofficial", c.unofficial, 460, 18, {}, { "font-size": "12px", color: "var(--pc-muted)" });
-  label("source", c.source, 482, 18, { href: options.sourceURL }, { "font-size": "12px" });
+  label("unofficial", c.unofficial, 454, 36, { wordWrap: true }, { "font-size": "12px", color: "var(--pc-muted)" });
+  label("source", c.source, 496, 20, { href: options.sourceURL }, { "font-size": "12px" });
   const note = (id: string, caption: string, top: number) =>
     program.addThing({ id, components: [use("control", Control, { left: 16, top, width: 320, height: 32, visible: false, style: { background: "rgba(0,0,0,.7)", color: "#fff", "border-radius": "4px" } }), use("label", Label, { caption, alignment: "center" })] });
   note("paused", t.paused, 16);
   note("loading", "", 56);
+  program.addThing({ id: "pausedLog", components: [use("control", Control, { left: 16, top: 96, width: 100, height: 32, visible: false, style: { "pointer-events": "auto" } }), use("button", Button, { caption: c.log, onClick: { ...LOG, action: "saveFile" } })] });
   program.addThing({
     id: "start",
     components: [
@@ -141,7 +148,7 @@ export function createGameProgram(options: GameOptions): Program {
         idleControls: ["add", "folder", "download", "remove", "verify"].map(control),
         busyControls: [control("cancel")],
         screen: [control("cover")],
-        pauseNote: [control("paused")],
+        pauseNote: [control("paused"), control("pausedLog")],
       }),
     ],
   });

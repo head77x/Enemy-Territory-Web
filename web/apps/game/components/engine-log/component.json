@@ -3,18 +3,31 @@
   "class": "EngineLog",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "What the engine prints on its console: the last lines for a problem report, and every line in the browser's developer console, without the engine's color codes.",
+  "description": "What the engine prints on its console: the last lines for a problem report, and every line in the browser's developer console, without the engine's color codes. saveFile writes them into a text file on the user's computer, with how fast the pictures were; nothing is sent anywhere.",
   "platform": "any",
   "properties": {
     "most": {
       "type": "number",
       "description": "How many lines are kept.",
-      "default": 1000
+      "default": 20000
     },
     "write": {
       "type": "((line: string) => void) | null",
       "description": "Takes each line; null means the browser's console.",
       "default": null
+    },
+    "saver": {
+      "type": "Address",
+      "description": "The file-download component that saveFile uses.",
+      "default": {
+        "thing": "files",
+        "component": "save"
+      }
+    },
+    "about": {
+      "type": "string[]",
+      "description": "Lines at the top of a saved file: the browser and the build.",
+      "default": []
     }
   },
   "actions": {
@@ -27,6 +40,19 @@
           "required": true
         }
       }
+    },
+    "onStats": {
+      "description": "From engine-host: the last second's pictures.",
+      "payload": {
+        "stats": {
+          "type": "EngineStats",
+          "description": "The stats.",
+          "required": true
+        }
+      }
+    },
+    "saveFile": {
+      "description": "Save the lines kept as a text file, for a problem report."
     },
     "getLines": {
       "description": "Answer the lines kept.",

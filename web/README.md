@@ -16,7 +16,13 @@ npm run build                # 페이지: apps/game/dist/site
 npm run serve                # http://localhost:8080
 ```
 
-GitHub Actions의 `site` 결과물을 내려받아 압축을 풀고 `node tools/serve.mjs <폴더>`로 열어도 된다. 파일을 더블클릭해서 여는 방식(`file://`)은 브라우저가 파일 보관과 Worker를 막기 때문에 동작하지 않는다.
+브라우저는 `https` 주소와 `localhost`에서만 파일 보관을 허락한다. 내부 네트워크의 다른 기기에서도 열려면 앞에 HTTPS 프록시를 둔다. 예를 들어 [THIN9](https://github.com/head77x/thin9-mcp)의 무료 실행기는 사설 IP를 가리키는 이름과 인증서를 마련하고 이 서버로 넘겨 준다.
+
+```bash
+npx github:head77x/thin9-mcp 8080 --label <이름> --https-port 8443    # https://<이름>.thin9.com:8443
+```
+
+`npm run package`는 빌드한 페이지와 서버를 `apps/game/dist/web-version.zip`으로 묶는다. 받는 사람은 Node.js만 있으면 된다. GitHub Actions의 `site` 결과물을 내려받아 압축을 풀고 `node tools/serve.mjs <폴더>`로 열어도 된다. 파일을 더블클릭해서 여는 방식(`file://`)은 브라우저가 파일 보관과 Worker를 막기 때문에 동작하지 않는다.
 
 원본 데이터가 없으면 `node test-game/make.mjs <폴더>`가 만드는 작은 시험용 게임을 넣고 `http://localhost:8080/?args=+devmap testrooms`로 연다.
 
@@ -34,6 +40,7 @@ GitHub Actions의 `site` 결과물을 내려받아 압축을 풀고 `node tools/
 
 ## 큰 파일 보관
 
+- 문제가 생기면 "기록 저장"으로 엔진 기록과 화면 속도를 텍스트 파일로 남긴다. 어디로도 전송하지 않는다.
 - 직접 고른 파일과 내려받은 파일을 같은 방식으로 보관한다. 목록, 크기, 삭제, 손상 검사가 시작 화면에 있다.
 - 내려받기는 끊긴 곳부터 이어지고, 끝나면 크기와 SHA-256을 확인한다. 이미 있는 파일은 다시 받지 않는다.
 - 내려받을 파일을 제공하려면 `node tools/data-list.mjs <폴더> <버전> > list.json`으로 목록을 만들고, `index.html`의 `game-data-list` 메타 태그에 그 주소를 적는다. 다시 빌드할 필요는 없다. 서버는 범위 요청(Range)과 CORS를 지원해야 한다. 원본 데이터를 배포해도 되는지는 EULA를 확인하고 결정한다.

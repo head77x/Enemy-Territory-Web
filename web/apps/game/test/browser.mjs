@@ -60,8 +60,9 @@ async function run(name) {
   });
   const p = await context.newPage();
   const lines = [];
+  const times = [];
   const problems = [];
-  p.on("console", (m) => (m.type() === "debug" ? lines.push(m.text()) : m.type() === "error" && problems.push(m.text())));
+  p.on("console", (m) => (m.type() === "debug" ? (lines.push(m.text()), times.push(Date.now())) : m.type() === "error" && problems.push(m.text())));
   p.on("pageerror", (e) => problems.push(e.message));
   const el = (id) => p.locator(`[data-ui-id="${id}"]`);
   const said = (text, timeout = 30_000) => p.waitForFunction((t) => document.querySelector('[data-ui-id="message"]')?.textContent.includes(t), text, { timeout });
@@ -70,7 +71,7 @@ async function run(name) {
       const found = lines.slice(from).find((l) => pattern.test(l));
       if (found) return found;
     }
-    throw new Error(`the engine did not print ${pattern}; the page says "${await el("message").textContent()}"; last lines:\n${lines.slice(-25).join("\n")}\n${problems.join("\n")}`);
+    throw new Error(`the engine did not print ${pattern}; the page says "${await el("message").textContent()}"; last lines, with seconds before now:\n${lines.map((l, i) => `${((Date.now() - times[i]) / 1000).toFixed(1)} ${l}`).filter((l) => !/find image/.test(l)).slice(-40).join("\n")}\n${problems.join("\n")}`);
   };
   const shot = async (what) => {
     const png = await p.screenshot();

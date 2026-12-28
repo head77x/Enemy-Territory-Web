@@ -1190,6 +1190,9 @@ float Sys_GetCPUSpeed( void );
 // TTimo only on linux .. maybe on Mac too?
 // will OR with the existing mode (chmod ..+..)
 void Sys_Chmod( char *file, int mode );
+#ifdef __EMSCRIPTEN__
+qboolean Web_PictureWanted( void );      // web_main.c
+#endif
 #endif
 
 /* This is based on the Adaptive Huffman algorithm described in Sayood's Data

@@ -321,7 +321,20 @@ int VM_CallCompiled( struct vm_s *vm, int *args ) {
    Main
    ======================================================================= */
 
+/* A browser shows what was drawn when the frame's code has ended. While a map loads, the game draws the screen
+   again for every file; nobody would see those pictures, and drawing them can take longer than the loading. */
+static qboolean pictureDrawn;
+
+qboolean Web_PictureWanted( void ) {
+	if ( pictureDrawn ) {
+		return qfalse;
+	}
+	pictureDrawn = qtrue;
+	return qtrue;
+}
+
 static void Web_Frame( void ) {
+	pictureDrawn = qfalse;
 	if ( !stopped ) {
 		Com_Frame();
 	}

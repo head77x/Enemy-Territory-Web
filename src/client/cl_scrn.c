@@ -535,6 +535,11 @@ void SCR_UpdateScreen( void ) {
 	if ( !scr_initialized ) {
 		return;             // not initialized yet
 	}
+#ifdef __EMSCRIPTEN__ // web port (2026): see Web_PictureWanted
+	if ( !Web_PictureWanted() ) {
+		return;
+	}
+#endif
 
 	if ( ++recursive >= 2 ) {
 		recursive = 0;

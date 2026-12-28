@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# A newer push makes the run of the one before it pointless.
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Engine and page
@@ -50,11 +55,16 @@ jobs:
   browser:
     name: In the browser (${{ matrix.browser }})
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - { browser: chromium, system: ubuntu-latest, screen: xvfb-run -a }
+          - { browser: firefox, system: ubuntu-latest, screen: xvfb-run -a }
+          # On Linux, WebKit gives a Worker no WebGL; on macOS it is close to Safari.
+          - { browser: webkit, system: macos-latest, screen: "" }
     defaults:
       run:
         working-directory: web
@@ -70,7 +80,7 @@ jobs:
       # Playwright is only needed here, so it is not a dependency of the page.
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: xvfb-run -a node apps/game/test/browser.mjs ${{ matrix.browser }}
+      - run: ${{ matrix.screen }} node apps/game/test/browser.mjs ${{ matrix.browser }}
         env:
           SHOTS: shots
       - if: always()

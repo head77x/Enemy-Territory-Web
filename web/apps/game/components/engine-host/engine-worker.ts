@@ -55,6 +55,9 @@ function homeFiles(FS: EmscriptenFs, folder = ""): Map<string, string> {
   for (const name of FS.readdir(`${HOME}/${folder}`)) {
     if (name === "." || name === "..") continue;
     const path = folder ? `${folder}/${name}` : name;
+    // The mark of a running game. Pages are closed without saying goodbye, and a mark left behind would make the
+    // engine think that it crashed and reset the video settings.
+    if (name === "profile.pid") continue;
     const { mode, size, mtime } = FS.stat(`${HOME}/${path}`);
     if (FS.isDir(mode)) for (const [p, mark] of homeFiles(FS, path)) found.set(p, mark);
     else found.set(path, `${size}:${mtime.getTime()}`);

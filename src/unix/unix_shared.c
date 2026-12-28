@@ -418,20 +418,21 @@ char *Sys_DefaultHomePath( void ) {
 
 //============================================
 
+#ifdef __EMSCRIPTEN__
+// web port (2026): there is no cycle counter, and a Worker must not sleep. The speed only picks the first video
+// settings; any computer that runs this page is fast for a game of 2003.
+float Sys_GetCPUSpeed( void ) {
+	return 3000;
+}
+#else
 void GetClockTicks( double *t ) {
 	unsigned long lo, hi;
 
-#ifdef __EMSCRIPTEN__
-	// web port (2026): no cycle counter; microseconds stand in for it
-	lo = Sys_Milliseconds() * 1000;
-	hi = 0;
-#else
 	__asm__ __volatile__ (
 		"rdtsc ;\
 		movl %%eax, %0 ;\
 		movl %%edx, %1 "
 		: : "m" ( lo ), "m" ( hi ) );
-#endif
 
 	*t = (double) lo + (double) 0xFFFFFFFF * hi ;
 }
@@ -445,6 +446,7 @@ float Sys_GetCPUSpeed( void ) {
 
 	return (float) ( ( t1 - t0 ) / 1000000.0 );
 }
+#endif
 
 void Sys_ShowConsole( int visLevel, qboolean quitOnClose ) {
 }

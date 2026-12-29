@@ -1,0 +1,105 @@
+{
+  "name": "engine-log",
+  "class": "EngineLog",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "What the engine prints on its console: the last lines for a problem report, and every line in the browser's developer console, without the engine's color codes. saveFile writes them into a text file on the user's computer, with how fast the pictures were; nothing is sent anywhere.",
+  "platform": "any",
+  "properties": {
+    "most": {
+      "type": "number",
+      "description": "How many lines are kept.",
+      "default": 20000
+    },
+    "write": {
+      "type": "((line: string) => void) | null",
+      "description": "Takes each line; null means the browser's console.",
+      "default": null
+    },
+    "saver": {
+      "type": "Address",
+      "description": "The file-download component that saveFile uses.",
+      "default": {
+        "thing": "files",
+        "component": "save"
+      }
+    },
+    "clipboard": {
+      "type": "Address",
+      "description": "The clipboard component that takes the text where the page may not save a file.",
+      "default": {
+        "thing": "files",
+        "component": "clipboard"
+      }
+    },
+    "onCopied": {
+      "type": "Handler | null",
+      "description": "Sent when the file could not be saved and the text was copied instead: { sender }.",
+      "default": null
+    },
+    "about": {
+      "type": "string[]",
+      "description": "Lines at the top of a saved file: the browser and the build.",
+      "default": []
+    }
+  },
+  "actions": {
+    "onPrint": {
+      "description": "From engine-host: text the engine printed.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "onStats": {
+      "description": "From engine-host: the last second's pictures.",
+      "payload": {
+        "stats": {
+          "type": "EngineStats",
+          "description": "The stats.",
+          "required": true
+        }
+      }
+    },
+    "saveFile": {
+      "description": "Save the lines kept as a text file, for a problem report; where files cannot be saved, copy them."
+    },
+    "onSaved": {
+      "description": "The answer to a save: where that did not work, the text goes to the clipboard.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "string",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "getLines": {
+      "description": "Answer the lines kept.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "lines": {
+          "type": "string[]",
+          "description": "The last lines, oldest first."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game",
+    "log"
+  ]
+}

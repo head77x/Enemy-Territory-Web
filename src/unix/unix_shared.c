@@ -145,6 +145,7 @@ void    Sys_Mkdir( const char *path ) {
 	mkdir( path, 0777 );
 }
 
+#ifndef __EMSCRIPTEN__ // web port (2026): Emscripten's C library has it
 char *strlwr( char *s ) {
 	if ( s == NULL ) { // bk001204 - paranoia
 		assert( 0 );
@@ -156,6 +157,7 @@ char *strlwr( char *s ) {
 	}
 	return s; // bk001204 - duh
 }
+#endif
 
 //============================================
 
@@ -416,6 +418,13 @@ char *Sys_DefaultHomePath( void ) {
 
 //============================================
 
+#ifdef __EMSCRIPTEN__
+// web port (2026): there is no cycle counter, and a Worker must not sleep. The speed only picks the first video
+// settings; any computer that runs this page is fast for a game of 2003.
+float Sys_GetCPUSpeed( void ) {
+	return 3000;
+}
+#else
 void GetClockTicks( double *t ) {
 	unsigned long lo, hi;
 
@@ -437,6 +446,7 @@ float Sys_GetCPUSpeed( void ) {
 
 	return (float) ( ( t1 - t0 ) / 1000000.0 );
 }
+#endif
 
 void Sys_ShowConsole( int visLevel, qboolean quitOnClose ) {
 }

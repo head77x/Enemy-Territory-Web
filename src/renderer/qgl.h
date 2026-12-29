@@ -55,6 +55,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <OpenGL/gl.h>
 
+#elif defined( __EMSCRIPTEN__ ) // web port (2026)
+
+#include <GL/gl.h>
+
 #elif defined( __linux__ )
 
 // using our local glext.h
@@ -212,7 +216,12 @@ extern void ( APIENTRY * qglPNTrianglesfATI )( GLenum pname, GLfloat param );
 //===========================================================================
 
 // non-windows systems will just redefine qgl* to gl*
-#if !defined( _WIN32 ) && !defined( MACOS_X ) && !defined( __linux__ ) && !defined( __FreeBSD__ ) // rb010123
+#if defined( __EMSCRIPTEN__ ) // web port (2026)
+
+// OpenGL 1.x on top of WebGL
+#include "../web/web_gl.h"
+
+#elif !defined( _WIN32 ) && !defined( MACOS_X ) && !defined( __linux__ ) && !defined( __FreeBSD__ ) // rb010123
 
 #include "qgl_linked.h"
 

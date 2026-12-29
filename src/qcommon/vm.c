@@ -332,7 +332,7 @@ Dlls will call this directly
 ============
 */
 int QDECL VM_DllSyscall( int arg, ... ) {
-#if ( ( defined __linux__ ) && ( defined __powerpc__ ) ) //|| (defined MACOS_X)
+#if ( ( defined __linux__ ) && ( defined __powerpc__ ) ) || ( defined __EMSCRIPTEN__ ) //|| (defined MACOS_X) // web port (2026)
 	// rcg010206 - see commentary above
 	int args[16];
 	int i;
@@ -698,6 +698,29 @@ int QDECL VM_Call( vm_t *vm, int callnum, ... ) {
 							args[4],  args[5],  args[6], args[7],
 							args[8],  args[9], args[10], args[11],
 							args[12], args[13], args[14], args[15] );
+#elif defined( __EMSCRIPTEN__ )
+		// web port (2026): WebAssembly checks the signature of every indirect call, so each module has to be
+		// called with exactly the parameters its vmMain has: 8 for the game, 13 for cgame and ui
+		{
+			typedef int ( *gameMain_t )( int, int, int, int, int, int, int, int );
+			typedef int ( *clientMain_t )( int, int, int, int, int, int, int, int, int, int, int, int, int );
+			qboolean isGame = !Q_stricmp( vm->name, "qagame" );
+			int args[13], i;
+			va_list ap;
+
+			args[0] = callnum;
+			va_start( ap, callnum );
+			for ( i = 1; i < 13; i++ )
+				args[i] = va_arg( ap, int );
+			va_end( ap );
+
+			if ( isGame ) {
+				r = ( (gameMain_t)vm->entryPoint )( args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7] );
+			} else {
+				r = ( (clientMain_t)vm->entryPoint )( args[0], args[1], args[2], args[3], args[4], args[5], args[6],
+													  args[7], args[8], args[9], args[10], args[11], args[12] );
+			}
+		}
 #else // PPC above, original id code below
 		r = vm->entryPoint( ( &callnum )[0], ( &callnum )[1], ( &callnum )[2], ( &callnum )[3],
 							( &callnum )[4], ( &callnum )[5], ( &callnum )[6], ( &callnum )[7],

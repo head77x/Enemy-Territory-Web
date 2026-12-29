@@ -469,7 +469,12 @@ void SV_TouchCGameDLL( void ) {
 	fileHandle_t f;
 	char *filename;
 
+#ifdef __EMSCRIPTEN__
+	// web port (2026): the pk3 files carry no module for the browser; the official Linux one stands for it
+	filename = FS_ShiftStr( SYS_DLLNAME_CGAME, -SYS_DLLNAME_CGAME_SHIFT );
+#else
 	filename = Sys_GetDLLName( "cgame" );
+#endif
 	FS_FOpenFileRead_Filtered( filename, &f, qfalse, FS_EXCLUDE_DIR );
 	if ( f ) {
 		FS_FCloseFile( f );

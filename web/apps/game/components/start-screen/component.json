@@ -1,0 +1,403 @@
+{
+  "name": "start-screen",
+  "class": "StartScreen",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Decides what the start screen shows: the resource files with their size and state, how much room is left, what is going on, and whether a game can start. Its buttons send add, addFolder, download, cancel, remove, verify, and play. The controls themselves are ordinary ones it sends captions, rows, and states to.",
+  "platform": "any",
+  "properties": {
+    "language": {
+      "type": "string",
+      "description": "The language of the texts, \"ko\" or \"en\".",
+      "default": "en"
+    },
+    "required": {
+      "type": "string[]",
+      "description": "Files a game cannot start without.",
+      "default": [
+        "pak0.pk3",
+        "mp_bin.pk3"
+      ]
+    },
+    "known": {
+      "type": "Record<string, string>",
+      "description": "SHA-256 (\"sha256-…\") of original files by name, to tell the user whether theirs is the known one.",
+      "default": {}
+    },
+    "assets": {
+      "type": "Address",
+      "description": "The asset-library component with the files.",
+      "default": {
+        "thing": "files",
+        "component": "assets"
+      }
+    },
+    "storage": {
+      "type": "Address",
+      "description": "The storage component behind it (for the space left).",
+      "default": {
+        "thing": "files",
+        "component": "storage"
+      }
+    },
+    "picker": {
+      "type": "Address",
+      "description": "The file-pick component.",
+      "default": {
+        "thing": "files",
+        "component": "pick"
+      }
+    },
+    "list": {
+      "type": "Address",
+      "description": "The grid with the files.",
+      "default": {
+        "thing": "list",
+        "component": "grid"
+      }
+    },
+    "message": {
+      "type": "Address",
+      "description": "The label that says what is going on.",
+      "default": {
+        "thing": "message",
+        "component": "label"
+      }
+    },
+    "space": {
+      "type": "Address",
+      "description": "The label about space.",
+      "default": {
+        "thing": "space",
+        "component": "label"
+      }
+    },
+    "progress": {
+      "type": "Address",
+      "description": "Progress of a download or an import.",
+      "default": {
+        "thing": "progress",
+        "component": "progress"
+      }
+    },
+    "progressControl": {
+      "type": "Address",
+      "description": "The control of the progress bar.",
+      "default": {
+        "thing": "progress",
+        "component": "control"
+      }
+    },
+    "mapBox": {
+      "type": "Address",
+      "description": "The combo-box with the maps to start on; its first item is the game's own menu.",
+      "default": {
+        "thing": "map",
+        "component": "box"
+      }
+    },
+    "maps": {
+      "type": "Address",
+      "description": "The map-list component.",
+      "default": {
+        "thing": "files",
+        "component": "maps"
+      }
+    },
+    "temporary": {
+      "type": "boolean",
+      "description": "The files last only as long as the page: this browser gave it no storage.",
+      "default": false
+    },
+    "pausedLabel": {
+      "type": "Address",
+      "description": "The label of the note that a paused game waits.",
+      "default": {
+        "thing": "paused",
+        "component": "label"
+      }
+    },
+    "idleControls": {
+      "type": "Address[]",
+      "description": "Controls to use only while nothing is going on.",
+      "default": []
+    },
+    "busyControls": {
+      "type": "Address[]",
+      "description": "Controls to use only while files are being fetched.",
+      "default": []
+    },
+    "downloadControl": {
+      "type": "Address",
+      "description": "The control of the download button; it shows only when the manifest lists files.",
+      "default": {
+        "thing": "download",
+        "component": "control"
+      }
+    },
+    "playControl": {
+      "type": "Address",
+      "description": "The control of the play button.",
+      "default": {
+        "thing": "play",
+        "component": "control"
+      }
+    },
+    "screen": {
+      "type": "Address[]",
+      "description": "Controls that cover the page while no game runs.",
+      "default": []
+    },
+    "pauseNote": {
+      "type": "Address[]",
+      "description": "Controls shown over the game while it waits for a click.",
+      "default": []
+    },
+    "loadingNote": {
+      "type": "Address",
+      "description": "The label over the game that says how far a map has loaded, and its control.",
+      "default": {
+        "thing": "loading",
+        "component": "label"
+      }
+    },
+    "loadingControl": {
+      "type": "Address",
+      "description": "The loading control.",
+      "default": {
+        "thing": "loading",
+        "component": "control"
+      }
+    },
+    "onPlay": {
+      "type": "Handler | null",
+      "description": "Sent when the user starts a game: { sender, map }; map is \"\" for the game's own menu.",
+      "default": null
+    }
+  },
+  "actions": {
+    "refresh": {
+      "description": "Ask again what is saved, listed, and free."
+    },
+    "onListed": {
+      "description": "The files the manifest lists; none without a manifest.",
+      "payload": {
+        "assets": {
+          "type": "AssetEntry[] | undefined",
+          "description": "The assets."
+        }
+      }
+    },
+    "onListFailed": {
+      "description": "From the asset library: the list of files for download could not be loaded."
+    },
+    "onSaved": {
+      "description": "The files in storage.",
+      "payload": {
+        "assets": {
+          "type": "SavedAsset[] | undefined",
+          "description": "The assets."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onMaps": {
+      "description": "From map-list: the maps in the saved files.",
+      "payload": {
+        "maps": {
+          "type": "string[]",
+          "description": "The maps.",
+          "required": true
+        }
+      }
+    },
+    "onChange": {
+      "description": "From the map box: the user's choice.",
+      "payload": {
+        "itemIndex": {
+          "type": "number",
+          "description": "The item index.",
+          "required": true
+        }
+      }
+    },
+    "onCopied": {
+      "description": "From engine-log: no file could be saved, so the log is on the clipboard."
+    },
+    "onSpace": {
+      "description": "The room left.",
+      "payload": {
+        "available": {
+          "type": "number | null | undefined",
+          "description": "The available."
+        },
+        "persisted": {
+          "type": "boolean | undefined",
+          "description": "The persisted."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "add": {
+      "description": "Let the user choose pk3 files."
+    },
+    "addFolder": {
+      "description": "Let the user choose the game's folder; its pk3 files are taken."
+    },
+    "onPicked": {
+      "description": "The chosen files.",
+      "payload": {
+        "files": {
+          "type": "PickedFile[] | undefined",
+          "description": "The files."
+        }
+      }
+    },
+    "onImported": {
+      "description": "How an import ended.",
+      "payload": {
+        "imported": {
+          "type": "string[]",
+          "description": "The imported.",
+          "required": true
+        },
+        "rejected": {
+          "type": "Rejected[]",
+          "description": "The rejected.",
+          "required": true
+        },
+        "reason": {
+          "type": "AssetFailure | undefined",
+          "description": "The reason."
+        }
+      }
+    },
+    "download": {
+      "description": "Download every listed file that is not saved yet."
+    },
+    "onDownloaded": {
+      "description": "How a download ended.",
+      "payload": {
+        "reason": {
+          "type": "AssetFailure | undefined",
+          "description": "The reason."
+        }
+      }
+    },
+    "cancel": {
+      "description": "Stop a download or an import."
+    },
+    "onProgress": {
+      "description": "From the asset library: how far it is.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "done": {
+          "type": "number",
+          "description": "The done.",
+          "required": true
+        },
+        "need": {
+          "type": "number",
+          "description": "The need.",
+          "required": true
+        }
+      }
+    },
+    "onSelectCell": {
+      "description": "From the grid: the user picked a file.",
+      "payload": {
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        }
+      }
+    },
+    "remove": {
+      "description": "Delete the picked file's saved copy."
+    },
+    "onRemoved": {
+      "description": "A copy was deleted.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "string",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "verify": {
+      "description": "Read every saved file again and compare it with its hash."
+    },
+    "onVerified": {
+      "description": "What the check found.",
+      "payload": {
+        "damaged": {
+          "type": "string[] | undefined",
+          "description": "The damaged."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "play": {
+      "description": "Start a game when the needed files are there."
+    },
+    "onState": {
+      "description": "From game-session: cover the page, or make way for the picture.",
+      "payload": {
+        "state": {
+          "type": "SessionState",
+          "description": "The state.",
+          "required": true
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onLoading": {
+      "description": "From engine-host: what a loading map is at.",
+      "payload": {
+        "step": {
+          "type": "string",
+          "description": "The step.",
+          "required": true
+        }
+      }
+    },
+    "onError": {
+      "description": "From home-files: the game's settings could not be saved.",
+      "payload": {
+        "full": {
+          "type": "boolean | undefined",
+          "description": "The full."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "game",
+    "ui"
+  ]
+}

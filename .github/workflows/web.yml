@@ -1,0 +1,94 @@
+# Builds the browser version (web/) and tries it in real browsers. It publishes nothing.
+name: Web
+
+on:
+  push:
+    branches: [master]
+    paths: [src/**, web/**, .github/workflows/web.yml]
+  pull_request:
+    paths: [src/**, web/**, .github/workflows/web.yml]
+
+permissions:
+  contents: read
+
+# A newer push makes the run of the one before it pointless.
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Engine and page
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - id: emscripten
+        run: echo "version=$(cat engine/emscripten-version.txt)" >> "$GITHUB_OUTPUT"
+      - id: emsdk
+        uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ steps.emscripten.outputs.version }}
+      - if: steps.emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install ${{ steps.emscripten.outputs.version }}
+          ~/emsdk/emsdk activate ${{ steps.emscripten.outputs.version }}
+      - run: |
+          source ~/emsdk/emsdk_env.sh
+          make -C engine -j"$(nproc)"
+      - run: npm run build
+      - run: npm run artifact
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: |
+            web/apps/game/dist/site
+            web/apps/game/dist/artifact
+
+  browser:
+    name: In the browser (${{ matrix.browser }})
+    needs: build
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, system: ubuntu-latest, screen: xvfb-run -a }
+          - { browser: firefox, system: ubuntu-latest, screen: xvfb-run -a }
+          # On Linux, WebKit gives a Worker no WebGL; on macOS it is close to Safari.
+          - { browser: webkit, system: macos-latest, screen: "" }
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: web/apps/game/dist
+      # Playwright is only needed here, so it is not a dependency of the page.
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: ${{ matrix.screen }} node apps/game/test/browser.mjs ${{ matrix.browser }}
+        env:
+          SHOTS: shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: web/shots
+          if-no-files-found: ignore

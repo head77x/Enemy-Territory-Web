@@ -33,7 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 #include <setjmp.h>
 
 // htons
-#ifdef __linux__
+#if defined( __linux__ ) || defined( __EMSCRIPTEN__ ) // web port (2026)
 #include <netinet/in.h>
 // getpid
 #include <unistd.h>
@@ -2730,7 +2730,7 @@ void Com_Init( char *commandLine ) {
 	// bani: init pid
 #ifdef _WIN32
 	pid = GetCurrentProcessId();
-#elif __linux__
+#elif defined( __linux__ ) || defined( __EMSCRIPTEN__ ) // web port (2026)
 	pid = getpid();
 #elif __MACOS__
 	pid = getpid();
@@ -3135,6 +3135,12 @@ void Com_Frame( void ) {
 			lastTime = com_frameTime;       // possible on first frame
 		}
 		msec = com_frameTime - lastTime;
+#ifdef __EMSCRIPTEN__
+		// web port (2026): the browser calls once per displayed frame; waiting here would freeze it
+		if ( msec < minMsec ) {
+			return;
+		}
+#endif
 	} while ( msec < minMsec );
 	Cbuf_Execute();
 

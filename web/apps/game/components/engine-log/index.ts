@@ -8,6 +8,7 @@
  * See COPYING.txt at the top of the repository.
  */
 import { type Address, Component, type Reply } from "vibe-prefab/framework/component.js";
+import { fire, type Handler } from "vibe-prefab/interfaces/ui.js";
 import type { EngineStats } from "../engine-host/protocol.js";
 
 /**
@@ -24,6 +25,10 @@ export class EngineLog extends Component {
   write: ((line: string) => void) | null = null;
   /** The file-download component that saveFile uses. */
   saver: Address = { thing: "files", component: "save" };
+  /** The clipboard component that takes the text where the page may not save a file. */
+  clipboard: Address = { thing: "files", component: "clipboard" };
+  /** Sent when the file could not be saved and the text was copied instead: { sender }. */
+  onCopied: Handler | null = null;
   /** Lines at the top of a saved file: the browser and the build. */
   about: string[] = [];
 
@@ -50,11 +55,18 @@ export class EngineLog extends Component {
     if (this.#stats.length > 3600) this.#stats.shift();
   }
 
-  /** Save the lines kept as a text file, for a problem report. */
+  /** Save the lines kept as a text file, for a problem report; where files cannot be saved, copy them. */
   saveFile(): void {
     const now = new Date();
     const text = [now.toISOString(), ...this.about, ...speed(this.#stats), "", ...this.#lines, this.#open].join("\n");
-    this.send(this.saver, "save", { name: `engine-log-${now.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.txt`, text, type: "text/plain" });
+    this.send(this.saver, "save", { name: `engine-log-${now.toISOString().slice(0, 19).replace(/[T:]/g, "-")}.txt`, text, type: "text/plain", reply: this.replyTo("onSaved", text) });
+  }
+
+  /** The answer to a save: where that did not work, the text goes to the clipboard. */
+  onSaved({ error, context }: { error?: string; context: string }): void {
+    if (!error) return;
+    this.send(this.clipboard, "setText", { text: context });
+    fire((to, a, p) => this.send(to, a, p), this.onCopied, "onCopied", { sender: this.thingId });
   }
 
   /**

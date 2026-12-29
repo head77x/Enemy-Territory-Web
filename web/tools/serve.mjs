@@ -12,15 +12,15 @@ import { pathToFileURL } from "node:url";
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8" };
 
-/** Serve folders: { "/": folder, "/data/": folder }. onRequest(req) may answer true to break an answer off in the middle. */
-export function serve(folders, port = 0, onRequest = () => false) {
+/** Serve folders: { "/": folder, "/data/": folder }. onRequest(req) may answer true to break an answer off in the middle; headersOf(path) adds headers. */
+export function serve(folders, port = 0, onRequest = () => false, headersOf = () => ({})) {
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
     const [prefix, folder] = Object.entries(folders).sort((a, b) => b[0].length - a[0].length).find(([p]) => path.startsWith(p)) ?? [];
     const file = folder && normalize(join(folder, path.slice(prefix.length) || "index.html"));
     const info = file && (file + sep).startsWith(normalize(folder)) && (await stat(file).catch(() => null));
     if (!info || !info.isFile()) return res.writeHead(404).end("not found");
-    const headers = { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache", "accept-ranges": "bytes" };
+    const headers = { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache", "accept-ranges": "bytes", ...headersOf(path) };
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
     const start = range ? Number(range[1]) : 0;
     const end = Math.min(range?.[2] ? Number(range[2]) : info.size - 1, info.size - 1);

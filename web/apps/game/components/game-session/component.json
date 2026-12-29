@@ -65,7 +65,13 @@
   },
   "actions": {
     "play": {
-      "description": "Start a game, in answer to a click."
+      "description": "Start a game, in answer to a click. map goes straight to a map; without it the game's own menu opens.",
+      "payload": {
+        "map": {
+          "type": "string | undefined",
+          "description": "The map."
+        }
+      }
     },
     "onSound": {
       "description": "The sound output, or an error: then the game runs without sound.",

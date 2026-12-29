@@ -39,6 +39,9 @@ type Texts = {
   paused: string;
   ended: (error: string) => string;
   settingsNotSaved: string;
+  menu: string;
+  copied: string;
+  temporary: string;
 };
 
 export const TEXTS: Record<Language, Texts> = {
@@ -76,6 +79,9 @@ export const TEXTS: Record<Language, Texts> = {
     paused: "화면을 클릭하면 계속합니다.",
     ended: (error) => `게임이 멈췄습니다: ${error}`,
     settingsNotSaved: "저장 공간이 부족해 게임 설정을 저장하지 못했습니다.",
+    menu: "게임 메뉴",
+    copied: "여기서는 파일로 저장할 수 없어 기록을 복사했습니다.",
+    temporary: "이 브라우저가 저장소를 주지 않아, 창을 닫으면 파일을 다시 골라야 합니다.",
   },
   en: {
     columns: ["File", "Size", "Status"],
@@ -111,6 +117,9 @@ export const TEXTS: Record<Language, Texts> = {
     paused: "Click the picture to go on.",
     ended: (error) => `The game stopped: ${error}`,
     settingsNotSaved: "There is not enough space to save the game's settings.",
+    menu: "Game menu",
+    copied: "Files cannot be saved here, so the log was copied.",
+    temporary: "This browser gives the page no storage: choose the files again after closing it.",
   },
 };
 

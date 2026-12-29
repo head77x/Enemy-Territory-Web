@@ -34,12 +34,16 @@ import { GameSession } from "../components/game-session/index.js";
 import gameSessionManifest from "../components/game-session/component.json" with { type: "json" };
 import { HomeFiles } from "../components/home-files/index.js";
 import homeFilesManifest from "../components/home-files/component.json" with { type: "json" };
+import { MapList, mapsIn } from "../components/map-list/index.js";
+import mapListManifest from "../components/map-list/component.json" with { type: "json" };
 import { StartScreen } from "../components/start-screen/index.js";
 import startScreenManifest from "../components/start-screen/component.json" with { type: "json" };
+// @ts-expect-error: plain JavaScript without types
+import { makePk3 } from "../../../test-game/zip.mjs";
 import { TEXTS } from "../components/start-screen/texts.js";
 import { createGameProgram, type GameOptions } from "../things.js";
 
-const OWN: [ComponentClass, unknown][] = [[EngineHost, engineHostManifest], [EngineLog, engineLogManifest], [GameSession, gameSessionManifest], [HomeFiles, homeFilesManifest], [StartScreen, startScreenManifest]];
+const OWN: [ComponentClass, unknown][] = [[EngineHost, engineHostManifest], [EngineLog, engineLogManifest], [GameSession, gameSessionManifest], [HomeFiles, homeFilesManifest], [MapList, mapListManifest], [StartScreen, startScreenManifest]];
 
 test("the app's own components match their manifests", () => {
   for (const [type, manifest] of OWN) assert.deepEqual(checkComponent(type, manifest as ComponentManifest, interfaces), [], type.name);
@@ -224,6 +228,27 @@ test("a game gets the files, saved settings and sound; Escape and clicks pause a
   assert.equal(await g.text("message"), T.ended("Couldn't load default.cfg"));
   assert.equal(await g.enabled("play"), true);
   port1.close();
+  assert.deepEqual(g.errors, []);
+});
+
+test("the maps in the files can be started at once; without storage or downloads the page says so", async () => {
+  const files: Record<string, Uint8Array> = { "pak0.pk3": makePk3({ "maps/readme.txt": "x" }), "mp_bin.pk3": makePk3({ x: "x" }), "pak1.pk3": makePk3({ "maps/testrooms.bsp": "x", "maps/testrooms.script": "x", "maps/bad name.bsp": "x" }) };
+  assert.deepEqual(await mapsIn(new Blob([files["pak1.pk3"] as Uint8Array<ArrayBuffer>])), ["testrooms"]);
+  assert.deepEqual(await mapsIn(new Blob(["no zip"])), []);
+  const g = setup({ temporary: true, saver: { deliver: () => Promise.reject(new Error("not here")) } });
+  await g.idle();
+  assert.equal(await g.text("space"), T.temporary);
+  await g.add(Object.entries(files).map(([name, bytes]) => picked(`etmain/${name}`, new Blob([bytes as Uint8Array<ArrayBuffer>]))));
+  assert.match(await g.text("map"), /Game menu.*testrooms/);
+  await g.send("start", "screen", "onChange", { itemIndex: 1 });
+  await g.click("play");
+  await g.send("game", "session", "onSound", { error: "no sound here" });
+  assert.deepEqual((g.sent[0] as Extract<ToEngine, { type: "run" }>).args.slice(-2), ["+devmap", "testrooms"]);
+  await g.engine({ type: "ended" });
+  assert.match(await g.text("map"), /testrooms/);
+  await g.click("log");
+  assert.equal(await g.text("message"), T.copied);
+  assert.match(String((await g.ask("files", "clipboard", "getText")).text), /a browser/);
   assert.deepEqual(g.errors, []);
 });
 

@@ -42,15 +42,18 @@ export class GameSession extends Component {
   onState: Handler | null = null;
 
   #state: SessionState = "idle";
+  /** The map to go straight to, or "". */
+  #map = "";
   #packs: Pack[] | null = null;
   #files: HomeFile[] | null = null;
   #output: SoundOutput | null | undefined;
   /** When Escape was last passed to the engine, so letting the pointer go does not press it twice. */
   #escaped = 0;
 
-  /** Start a game, in answer to a click. */
-  play(): void {
+  /** Start a game, in answer to a click. map goes straight to a map; without it the game's own menu opens. */
+  play({ map = "" }: { map?: string } = {}): void {
     if (this.#state !== "idle") return;
+    this.#map = /^[\w-]+$/.test(map) ? map : "";
     this.#packs = this.#files = null;
     this.#output = undefined;
     this.#set("starting");
@@ -130,7 +133,7 @@ export class GameSession extends Component {
   #launch(): void {
     if (this.#state !== "starting" || !this.#packs || !this.#files || this.#output === undefined) return;
     const first = this.#files.length === 0;
-    const payload: Payload = { packs: this.#packs, home: this.#files, sound: this.#output, args: [...(first ? this.firstArgs : []), ...this.args], reply: this.replyTo("onRun") };
+    const payload: Payload = { packs: this.#packs, home: this.#files, sound: this.#output, args: [...(first ? this.firstArgs : []), ...this.args, ...(this.#map ? ["+devmap", this.#map] : [])], reply: this.replyTo("onRun") };
     this.send(this.engine, "run", payload);
     this.#packs = this.#files = null;
     this.#output = undefined;

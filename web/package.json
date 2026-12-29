@@ -13,11 +13,12 @@
     "manifest": "node node_modules/vibe-prefab/tools/component-manifest.mjs",
     "test": "node apps/game/build.mjs --tests && node --test apps/game/dist/app.test.mjs",
     "build": "node apps/game/build.mjs",
+    "artifact": "node tools/artifact.mjs",
     "package": "node tools/package.mjs",
     "serve": "node tools/serve.mjs apps/game/dist/site"
   },
   "dependencies": {
-    "vibe-prefab": "github:head77x/vibe-prefab#2499c7eddf523d36fa387161198abbe7b9caf238"
+    "vibe-prefab": "github:head77x/vibe-prefab#f783ea65bde7135df50e5ff3be9000bea07fb0b2"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

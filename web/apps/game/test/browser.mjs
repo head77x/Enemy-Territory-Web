@@ -36,6 +36,11 @@ await cp(join(here, "../dist/site"), join(work, "offered"), { recursive: true })
 const page = join(work, "offered/index.html");
 await writeFile(page, (await readFile(page, "utf8")).replace('name="game-data-list" content=""', 'name="game-data-list" content="data/list.json"'));
 
+// A third copy as claude.ai shows it (npm run artifact): inside a page of another site, in a sandboxed frame, with a
+// content policy that allows the page's own files and little else.
+const POLICY = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:";
+await cp(join(here, "../dist/artifact"), join(work, "framed"), { recursive: true });
+
 /** Break off the answer to this many requests for the large file, from the third on. */
 let cuts = 0;
 let asked = [];
@@ -43,8 +48,16 @@ const site = await serve({ "/": work, "/offered/data/": data }, 0, (req) => {
   if (!req.url.endsWith("zz_large.pk3")) return false;
   asked.push(req.headers.range);
   return asked.length > 1 && cuts-- > 0;
-});
+}, (path) => (path.startsWith("/framed/") ? { "content-security-policy": POLICY } : {}));
+await writeFile(join(work, "outer.html"), `<!doctype html><title>outer</title><style>body{margin:0}iframe{border:0;width:100vw;height:100vh}</style>
+<iframe sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups" allow="fullscreen; autoplay; clipboard-write" src="${site.url}framed/index.html"></iframe>`);
 
+const LAUNCH = (name) => ({
+  // Without a graphics card only a browser with a window finds the software renderer; run this under xvfb-run.
+  headless: name === "chromium",
+  ...(name === "chromium" ? { args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {}),
+  ...(name === "firefox" ? { firefoxUserPrefs: { "webgl.force-enabled": true, "media.autoplay.default": 0 } } : {}),
+});
 const ENGLISH = { locale: "en-US", viewport: { width: 1000, height: 700 } };
 const GAME = "?args=+devmap%20testrooms";
 
@@ -53,10 +66,7 @@ async function run(name) {
   const profile = await mkdtemp(join(tmpdir(), "game-profile-"));
   const context = await playwright[name].launchPersistentContext(profile, {
     ...ENGLISH,
-    // Without a graphics card only a browser with a window finds the software renderer; run this under xvfb-run.
-    headless: name === "chromium",
-    ...(name === "chromium" ? { args: ["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {}),
-    ...(name === "firefox" ? { firefoxUserPrefs: { "webgl.force-enabled": true, "media.autoplay.default": 0 } } : {}),
+    ...LAUNCH(name),
   });
   const p = await context.newPage();
   const lines = [];
@@ -261,14 +271,83 @@ async function run(name) {
   assert.deepEqual(problems.filter((t) => !/ERR_INTERNET_DISCONNECTED|ERR_INCOMPLETE_CHUNKED|ERR_CONTENT_LENGTH|Failed to load resource|network/i.test(t)), []);
   await context.close();
   await rm(profile, { recursive: true, force: true });
-  console.log(`ok ${name}`);
+  console.log(`  ${name}: the page by itself works`);
+}
+
+/** The page in a frame of another site, with the store that is left when some are refused: files, database, or none. */
+async function framed(name, store) {
+  const profile = await mkdtemp(join(tmpdir(), "game-frame-"));
+  const context = await playwright[name].launchPersistentContext(profile, { ...ENGLISH, ...LAUNCH(name) });
+  await context.addInitScript((left) => {
+    const refuse = () => Promise.reject(new DOMException("refused", "SecurityError"));
+    if (left !== "files" && globalThis.StorageManager) StorageManager.prototype.getDirectory = refuse;
+    if (left === "none") IDBFactory.prototype.open = () => { throw new DOMException("refused", "SecurityError"); };
+    // The host takes files in one case, and is not there in the others.
+    if (left === "files") window.claude = { use: async () => ({ save: async ({ filename, data }) => void (window.taken = [filename, await data.text()]) }) };
+  }, store);
+  const p = await context.newPage();
+  const lines = [];
+  p.on("console", (m) => lines.push(m.text()));
+  p.on("pageerror", (e) => lines.push(`page error: ${e.message}`));
+  const open = async () => {
+    await p.goto(`${site.url.replace("localhost", "127.0.0.1")}outer.html`);
+    const frame = p.frame({ url: /framed/ });
+    await frame.waitForFunction(() => document.documentElement.dataset.store && document.querySelector('[data-ui-id="space"]')?.textContent);
+    return frame;
+  };
+  try {
+    let frame = await open();
+    const el = (id) => frame.locator(`[data-ui-id="${id}"]`);
+    const said = (text) => frame.waitForFunction((t) => document.querySelector('[data-ui-id="message"]')?.textContent.includes(t), text, { timeout: 20_000 });
+    const got = await frame.evaluate(() => document.documentElement.dataset.store);
+    if (store === "files" && got !== "files") console.log(`  ${name}, framed: NOTE this browser gives a framed page the store "${got}"`);
+    else assert.equal(got, store);
+    const chooser = p.waitForEvent("filechooser");
+    await el("add").click();
+    await (await chooser).setFiles(Object.entries(game).map(([n, bytes]) => ({ name: n, mimeType: "", buffer: Buffer.from(bytes) })));
+    await said("Saved 3 files.");
+    if (got === "none") assert.match(await el("space").textContent(), /choose the files again/);
+    else {
+      frame = await open();
+      await said("Ready.");
+    }
+    await el("map").locator("select").selectOption({ label: "testrooms" });
+    await el("play").click();
+    for (const end = Date.now() + 40_000; !lines.some((l) => /Com_TouchMemory/.test(l)); await p.waitForTimeout(100)) assert.ok(Date.now() < end, "the map did not load");
+    await p.waitForTimeout(2000);
+    if (shots) await p.screenshot({ path: join(shots, `${name}-framed-${store}.png`) });
+    const locked = await frame.evaluate(() => document.pointerLockElement !== null);
+    if (locked) {
+      await frame.evaluate(() => document.exitPointerLock());
+      await el("pausedLog").waitFor({ state: "visible" });
+      await el("pausedLog").click();
+      if (store === "files") {
+        await frame.waitForFunction(() => window.taken, undefined, { timeout: 5000 });
+        const [file, log] = await frame.evaluate(() => window.taken);
+        assert.match(file, /^engine-log-.*\.txt$/);
+        assert.match(log, /inside another page[^]*pictures: \d+ s/);
+      } else if (!(await frame.evaluate(() => Boolean(window.claude)))) await p.waitForTimeout(200);
+    }
+    const sound = lines.find((l) => /sound|SDL|dma/i.test(l) && /init|started|Hz|rate/i.test(l));
+    assert.deepEqual(lines.filter((l) => /page error|Refused|Content Security|violates/i.test(l)), []);
+    console.log(`  ${name}, framed: store ${got}: files kept, map picked and drawn, pointer lock ${locked ? "on, log handed over" : "NOT CHECKED (none given to a test)"}${sound ? `; ${sound}` : ""}`);
+  } catch (error) {
+    throw new Error(`framed, ${store}: ${error.stack}\nlast lines:\n${lines.filter((l) => !/find image/.test(l)).slice(-25).join("\n")}`);
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
 }
 
 let failed = false;
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : ["chromium"]) {
   let timer;
   try {
-    await Promise.race([run(name), new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("not finished after 5 minutes")), 300_000)))]);
+    await Promise.race([(async () => {
+      await run(name);
+      // Three contexts of their own, so they can run side by side.
+      await Promise.all(["files", "database", "none"].map((store) => framed(name, store)));
+    })(), new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("not finished after 5 minutes")), 300_000)))]);
   } catch (error) {
     failed = true;
     console.error(`not ok ${name}\n`, error);

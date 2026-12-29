@@ -22,9 +22,11 @@ npm run serve                # http://localhost:8080
 npx github:head77x/thin9-mcp 8080 --label <이름> --https-port 8443    # https://<이름>.thin9.com:8443
 ```
 
-`npm run package`는 빌드한 페이지와 서버를 `apps/game/dist/web-version.zip`으로 묶는다. 받는 사람은 Node.js만 있으면 된다. GitHub Actions의 `site` 결과물을 내려받아 압축을 풀고 `node tools/serve.mjs <폴더>`로 열어도 된다. 파일을 더블클릭해서 여는 방식(`file://`)은 브라우저가 파일 보관과 Worker를 막기 때문에 동작하지 않는다.
+`npm run artifact`는 claude.ai 아티팩트로 올릴 파일을 `apps/game/dist/artifact`에 만든다. 아티팩트는 다른 페이지 안의 프레임에서 열려 서비스 워커가 없으므로 오프라인 시작은 빠진다.
 
-원본 데이터가 없으면 `node test-game/make.mjs <폴더>`가 만드는 작은 시험용 게임을 넣고 `http://localhost:8080/?args=+devmap testrooms`로 연다.
+`npm run package`는 빌드한 페이지와 서버를 `apps/game/dist/web-version.zip`으로 묶는다. 받는 사람은 Node.js만 있으면 된다. GitHub Actions의 `site` 결과물을 내려받아 압축을 풀고 `node tools/serve.mjs <폴더>/site`로 열어도 된다. 파일을 더블클릭해서 여는 방식(`file://`)은 브라우저가 파일 보관과 Worker를 막기 때문에 동작하지 않는다.
+
+원본 데이터가 없으면 `node test-game/make.mjs <폴더>`가 만드는 작은 시험용 게임을 넣고 시작할 곳에서 `testrooms`를 고른다. `?args=+devmap testrooms`처럼 주소로 엔진 인자를 줄 수도 있다.
 
 ## 구성
 
@@ -40,6 +42,7 @@ npx github:head77x/thin9-mcp 8080 --label <이름> --https-port 8443    # https:
 
 ## 큰 파일 보관
 
+- 저장소는 OPFS를 먼저 쓰고, 막혀 있으면 IndexedDB를 쓴다. 둘 다 막힌 창에서는 메모리에 두고, 닫으면 사라진다고 화면에 알린다.
 - 문제가 생기면 "기록 저장"으로 엔진 기록과 화면 속도를 텍스트 파일로 남긴다. 어디로도 전송하지 않는다.
 - 직접 고른 파일과 내려받은 파일을 같은 방식으로 보관한다. 목록, 크기, 삭제, 손상 검사가 시작 화면에 있다.
 - 내려받기는 끊긴 곳부터 이어지고, 끝나면 크기와 SHA-256을 확인한다. 이미 있는 파일은 다시 받지 않는다.

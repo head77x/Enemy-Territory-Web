@@ -87,7 +87,7 @@ export class EngineHost extends Component {
       this.#canvas = canvas;
       canvas.addEventListener("mousedown", () => this.#tell(this.onPress, "onPress"));
       const offscreen = canvas.transferControlToOffscreen();
-      const worker = (this.createWorker ?? (() => new Worker(new URL(`${this.engineURL}worker.js`, globalThis.location.href), { type: "module" }) as unknown as EngineWorker))();
+      const worker = (this.createWorker ?? (() => new Worker(new URL(`${this.engineURL}worker.js`, globalThis.document.baseURI), { type: "module" }) as unknown as EngineWorker))();
       this.#worker = worker;
       worker.onmessage = ({ data }) => {
         if (this.#worker === worker) this.#take(data);

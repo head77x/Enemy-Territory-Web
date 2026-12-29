@@ -24,6 +24,19 @@
         "component": "save"
       }
     },
+    "clipboard": {
+      "type": "Address",
+      "description": "The clipboard component that takes the text where the page may not save a file.",
+      "default": {
+        "thing": "files",
+        "component": "clipboard"
+      }
+    },
+    "onCopied": {
+      "type": "Handler | null",
+      "description": "Sent when the file could not be saved and the text was copied instead: { sender }.",
+      "default": null
+    },
     "about": {
       "type": "string[]",
       "description": "Lines at the top of a saved file: the browser and the build.",
@@ -52,7 +65,21 @@
       }
     },
     "saveFile": {
-      "description": "Save the lines kept as a text file, for a problem report."
+      "description": "Save the lines kept as a text file, for a problem report; where files cannot be saved, copy them."
+    },
+    "onSaved": {
+      "description": "The answer to a save: where that did not work, the text goes to the clipboard.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "string",
+          "description": "The context.",
+          "required": true
+        }
+      }
     },
     "getLines": {
       "description": "Answer the lines kept.",

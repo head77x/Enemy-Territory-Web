@@ -47,6 +47,14 @@ export class StartScreen extends Component {
   progress: Address = { thing: "progress", component: "progress" };
   /** The control of the progress bar. */
   progressControl: Address = { thing: "progress", component: "control" };
+  /** The combo-box with the maps to start on; its first item is the game's own menu. */
+  mapBox: Address = { thing: "map", component: "box" };
+  /** The map-list component. */
+  maps: Address = { thing: "files", component: "maps" };
+  /** The files last only as long as the page: this browser gave it no storage. */
+  temporary = false;
+  /** The label of the note that a paused game waits. */
+  pausedLabel: Address = { thing: "paused", component: "label" };
   /** Controls to use only while nothing is going on. */
   idleControls: Address[] = [];
   /** Controls to use only while files are being fetched. */
@@ -62,7 +70,7 @@ export class StartScreen extends Component {
   /** The label over the game that says how far a map has loaded, and its control. */
   loadingNote: Address = { thing: "loading", component: "label" };
   loadingControl: Address = { thing: "loading", component: "control" };
-  /** Sent when the user starts a game: { sender }. */
+  /** Sent when the user starts a game: { sender, map }; map is "" for the game's own menu. */
   onPlay: Handler | null = null;
 
   #rows: Row[] = [];
@@ -70,11 +78,14 @@ export class StartScreen extends Component {
   #busy = false;
   #downloading = false;
   #listed: AssetEntry[] = [];
+  #maps: string[] = [];
+  #map = "";
   #saved: SavedAsset[] = [];
   /** Bad files left out before an import, to be told with its result. */
   #bad: string[] = [];
 
   start(): void {
+    this.onMaps({ maps: [] });
     this.send(this.list, "setColumns", { columns: this.#t.columns, widths: [220, 90, 270] });
     this.#show("");
     this.refresh();
@@ -106,12 +117,32 @@ export class StartScreen extends Component {
       this.#say(globalThis.isSecureContext === false ? this.#t.insecure : this.#t.noStorage);
     } else this.#saved = assets;
     this.#draw();
+    if (!this.#busy) this.send(this.maps, "refresh", {});
+  }
+
+  /** From map-list: the maps in the saved files. */
+  onMaps({ maps }: { maps: string[] }): void {
+    this.#maps = maps;
+    if (!maps.includes(this.#map)) this.#map = "";
+    this.send(this.mapBox, "setItems", { items: [this.#t.menu, ...maps], itemIndex: maps.indexOf(this.#map) + 1 });
+  }
+
+  /** From the map box: the user's choice. */
+  onChange({ itemIndex }: { itemIndex: number }): void {
+    this.#map = this.#maps[itemIndex - 1] ?? "";
+  }
+
+  /** From engine-log: no file could be saved, so the log is on the clipboard. */
+  onCopied(): void {
+    this.#say(this.#t.copied);
+    this.send(this.pausedLabel, "setCaption", { caption: this.#t.copied });
   }
 
   /** The room left. */
   onSpace({ available, persisted, error }: { available?: number | null; persisted?: boolean; error?: string }): void {
-    if (error) return;
     const t = this.#t;
+    if (this.temporary) return this.send(this.space, "setCaption", { caption: t.temporary });
+    if (error) return;
     this.send(this.space, "setCaption", { caption: [typeof available === "number" ? t.room(size(available)) : "", this.#saved.length ? (persisted ? t.kept : t.notKept) : ""].filter(Boolean).join(" ") });
   }
 
@@ -204,13 +235,14 @@ export class StartScreen extends Component {
 
   /** Start a game when the needed files are there. */
   play(): void {
-    if (!this.#busy && this.#missing().length === 0) fire((to, a, p) => this.send(to, a, p), this.onPlay, "onPlay", { sender: this.thingId });
+    if (!this.#busy && this.#missing().length === 0) fire((to, a, p) => this.send(to, a, p), this.onPlay, "onPlay", { sender: this.thingId, map: this.#map });
   }
 
   /** From game-session: cover the page, or make way for the picture. */
   onState({ state, error }: { state: SessionState; error?: string }): void {
     for (const to of this.screen) this.send(to, "setVisible", { visible: state === "idle" || state === "starting" });
     for (const to of this.pauseNote) this.send(to, "setVisible", { visible: state === "paused" });
+    if (state === "paused") this.send(this.pausedLabel, "setCaption", { caption: this.#t.paused });
     if (state === "idle") this.onLoading({ step: "" });
     this.#enable(state === "idle");
     if (state === "starting") this.#say(this.#t.starting);

@@ -37,7 +37,7 @@ declare const FileReaderSync: new () => { readAsArrayBuffer(blob: Blob): ArrayBu
 
 const scope = globalThis as unknown as Scope;
 const send = (message: FromEngine, transfer: Transferable[] = []) => scope.postMessage(message, transfer);
-const MODULES = ["qagame", "cgame", "ui"].map((name) => `${name}.mp.wasm32.so`);
+const MODULES = ["qagame", "cgame", "ui"];
 const HOME = "/home";
 /** Milliseconds between two looks for files the engine has written. */
 const SAVE_EVERY = 3000;
@@ -96,7 +96,7 @@ async function run({ canvas, packs, home, args, sound }: Extract<ToEngine, { typ
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   };
-  const [{ default: createEngine }, ...modules] = await Promise.all([import(new URL("engine.mjs", here).href) as Promise<{ default: (options: object) => Promise<Engine> }>, ...MODULES.map(fetched)]);
+  const [{ default: createEngine }, ...modules] = await Promise.all([import(new URL("engine.mjs", here).href) as Promise<{ default: (options: object) => Promise<Engine> }>, ...MODULES.map((name) => fetched(`${name}.wasm`))]);
 
   let pump: SoundPump | null = null;
   let loading = false;
@@ -150,7 +150,7 @@ async function run({ canvas, packs, home, args, sound }: Extract<ToEngine, { typ
   });
   const FS = engine.FS;
   FS.mkdirTree("/engine");
-  MODULES.forEach((name, i) => FS.writeFile(`/engine/${name}`, modules[i] as Uint8Array));
+  MODULES.forEach((name, i) => FS.writeFile(`/engine/${name}.mp.wasm32.so`, modules[i] as Uint8Array));
   mountPacks(FS, "/game/etmain", packs, (blob) => reader.readAsArrayBuffer(blob));
   for (const { path, bytes } of home) {
     FS.mkdirTree(`${HOME}/${path.split("/").slice(0, -1).join("/")}`);

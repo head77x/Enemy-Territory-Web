@@ -88,6 +88,35 @@
         "component": "control"
       }
     },
+    "mapBox": {
+      "type": "Address",
+      "description": "The combo-box with the maps to start on; its first item is the game's own menu.",
+      "default": {
+        "thing": "map",
+        "component": "box"
+      }
+    },
+    "maps": {
+      "type": "Address",
+      "description": "The map-list component.",
+      "default": {
+        "thing": "files",
+        "component": "maps"
+      }
+    },
+    "temporary": {
+      "type": "boolean",
+      "description": "The files last only as long as the page: this browser gave it no storage.",
+      "default": false
+    },
+    "pausedLabel": {
+      "type": "Address",
+      "description": "The label of the note that a paused game waits.",
+      "default": {
+        "thing": "paused",
+        "component": "label"
+      }
+    },
     "idleControls": {
       "type": "Address[]",
       "description": "Controls to use only while nothing is going on.",
@@ -142,7 +171,7 @@
     },
     "onPlay": {
       "type": "Handler | null",
-      "description": "Sent when the user starts a game: { sender }.",
+      "description": "Sent when the user starts a game: { sender, map }; map is \"\" for the game's own menu.",
       "default": null
     }
   },
@@ -174,6 +203,29 @@
           "description": "The error."
         }
       }
+    },
+    "onMaps": {
+      "description": "From map-list: the maps in the saved files.",
+      "payload": {
+        "maps": {
+          "type": "string[]",
+          "description": "The maps.",
+          "required": true
+        }
+      }
+    },
+    "onChange": {
+      "description": "From the map box: the user's choice.",
+      "payload": {
+        "itemIndex": {
+          "type": "number",
+          "description": "The item index.",
+          "required": true
+        }
+      }
+    },
+    "onCopied": {
+      "description": "From engine-log: no file could be saved, so the log is on the clipboard."
     },
     "onSpace": {
       "description": "The room left.",

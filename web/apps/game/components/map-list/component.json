@@ -1,0 +1,40 @@
+{
+  "name": "map-list",
+  "class": "MapList",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Finds the maps in the saved resource files, so that a player can go straight to one: maps/<name>.bsp in the directories of the pk3 (zip) files. Only the directories are read, and each file's once.",
+  "platform": "any",
+  "properties": {
+    "assets": {
+      "type": "Address",
+      "description": "The asset-library component with the files.",
+      "default": {
+        "component": "assets"
+      }
+    },
+    "onMaps": {
+      "type": "Handler | null",
+      "description": "Sent after refresh: { sender, maps: string[] }, sorted.",
+      "default": null
+    }
+  },
+  "actions": {
+    "refresh": {
+      "description": "Look at the saved files again; onMaps follows."
+    },
+    "onBlobs": {
+      "description": "The saved files.",
+      "payload": {
+        "blobs": {
+          "type": "Record<string, Blob> | undefined",
+          "description": "The blobs."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game"
+  ]
+}
